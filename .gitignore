@@ -1,0 +1,9 @@
+data/
+*.db
+*.db-wal
+*.db-shm
+*.log
+node_modules/
+.env
+render-upload/
+*.zip

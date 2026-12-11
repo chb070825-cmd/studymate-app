@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
+  <title>STUDYMATE ADMIN · 사용자 · 유입 경로 · 사용도 평가</title>
+  <link rel="stylesheet" href="admin.css?v=20261212-5" />
+</head>
+<body data-theme="dark">
+  <div id="adminToastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- =======================================================
+       1. 관리자 인증 화면
+       ======================================================= -->
+  <section id="adminLoginScreen" class="admin-auth-screen">
+    <div class="admin-auth-card">
+      <div class="admin-auth-header">
+        <div class="admin-brand-badge">ADMIN</div>
+        <div>
+          <h1>STUDYMATE ADMIN</h1>
+          <p>사용자 가입·활동 모니터링 · 유입 경로 · 사용도 평가</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-admin-auth-tab="account">관리자 계정 로그인</button>
+        <button type="button" class="auth-tab" data-admin-auth-tab="key">관리자 키 로그인</button>
+      </div>
+
+      <div id="adminAuthError" class="auth-error hidden" role="alert"></div>
+
+      <!-- 관리자 계정 로그인 -->
+      <form id="adminAccountForm" class="auth-form">
+        <label class="field">
+          <span>관리자 아이디</span>
+          <input type="text" id="adminUsername" placeholder="예: chb0825" value="chb0825" required autocomplete="username" />
+        </label>
+        <label class="field">
+          <span>비밀번호</span>
+          <div class="pw-wrap">
+            <input type="password" id="adminPassword" placeholder="비밀번호 입력" required autocomplete="current-password" />
+            <button type="button" class="pw-toggle" data-toggle-pw="adminPassword">보기</button>
+          </div>
+        </label>
+        <button type="submit" class="btn-neon btn-full">관리자 대시보드 입장</button>
+      </form>
+
+      <!-- 관리자 키 로그인 -->
+      <form id="adminKeyForm" class="auth-form hidden">
+        <label class="field">
+          <span>관리자 접속 키 (ADMIN_KEY)</span>
+          <div class="pw-wrap">
+            <input type="password" id="adminKeyInput" placeholder="관리자 키 입력 (기본: studymate-admin)" required />
+            <button type="button" class="pw-toggle" data-toggle-pw="adminKeyInput">보기</button>
+          </div>
+        </label>
+        <button type="submit" class="btn-neon btn-full">키로 즉시 입장</button>
+      </form>
+
+      <div class="admin-auth-footer">
+        <a href="/" class="btn-ghost-sm">← StudyMate 앱으로 돌아가기</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================
+       2. 관리자 대시보드 셸
+       ======================================================= -->
+  <div id="adminShell" class="admin-shell hidden">
+    <header class="admin-topbar">
+      <div class="admin-topbar-left">
+        <div class="admin-brand-inline">
+          <span class="admin-brand-dot"></span>
+          <strong>STUDYMATE ADMIN</strong>
+        </div>
+        <span class="live-pill" id="adminLiveStatus">● LIVE 연결 중</span>
+        <span class="admin-clock" id="adminClock">--:--:--</span>
+        <span class="admin-session-tag" id="adminSessionTag">관리자</span>
+      </div>
+      <div class="admin-topbar-actions">
+        <button type="button" class="btn-neon-sm" id="openShareLinkBtn">🔗 유입 링크 생성</button>
+        <button type="button" class="btn-ghost-sm" id="exportCsvBtn">📥 CSV 내보내기</button>
+        <button type="button" class="btn-ghost-sm" id="refreshAdminBtn">🔄 새로고침</button>
+        <a href="/" class="btn-ghost-sm">앱으로</a>
+        <button type="button" class="btn-ghost-sm btn-danger-outline" id="adminLogoutBtn">로그아웃</button>
+      </div>
+    </header>
+
+    <nav class="admin-tabs" aria-label="관리자 메뉴">
+      <button type="button" class="admin-tab-btn active" data-admin-tab="overview">📊 종합 대시보드</button>
+      <button type="button" class="admin-tab-btn" data-admin-tab="users">👥 사용자 &amp; 사용도 평가</button>
+      <button type="button" class="admin-tab-btn" data-admin-tab="acquisition">🧭 유입 경로 분석</button>
+      <button type="button" class="admin-tab-btn" data-admin-tab="activity">⚡ 실시간 활동 로그</button>
+      <button type="button" class="admin-tab-btn" data-admin-tab="rooms">🏠 스터디룸 현황</button>
+    </nav>
+
+    <main class="admin-main">
+      <!-- [TAB 1] 종합 대시보드 -->
+      <section class="admin-panel active" id="panel-overview">
+        <div class="kpi-grid" id="overviewKpiGrid"></div>
+
+        <div class="panel-card admin-live-board-card">
+          <div class="panel-card-head">
+            <div>
+              <span class="eyebrow">REAL-TIME LEADERBOARD</span>
+              <h2>🏆 실시간 TOP 3 &amp; 🔥 지금 공부 중인 사용자</h2>
+            </div>
+            <span class="admin-live-studying-pill" id="adminStudyingNowBadge">🔥 0명 공부 중</span>
+          </div>
+          <div class="admin-podium-grid" id="adminTop3Grid"></div>
+          <h3 class="subhead" style="margin-top:16px;">🔥 지금 공부 중인 사용자 (실시간)</h3>
+          <div class="admin-studying-grid" id="adminStudyingNowList"></div>
+        </div>
+
+        <div class="two-col-grid">
+          <!-- 서비스 사용도 평가 요약 -->
+          <div class="panel-card">
+            <div class="panel-card-head">
+              <div>
+                <span class="eyebrow">USAGE EVALUATION</span>
+                <h2>서비스 사용도 종합 평가</h2>
+              </div>
+              <div class="overall-grade-box" id="overallGradeBox">
+                <span class="grade-pill grade-B" id="overallGradePill">-</span>
+                <div>
+                  <strong id="overallScoreValue">0점</strong>
+                  <small id="overallScoreLabel">집계 중</small>
+                </div>
+              </div>
+            </div>
+
+            <div class="tier-dist-row" id="tierDistRow"></div>
+
+            <h3 class="subhead">핵심 기능 활용률 (8대 기능)</h3>
+            <div class="adoption-list" id="featureAdoptionList"></div>
+
+            <h3 class="subhead">자동 진단 및 운영 제안</h3>
+            <ul class="insight-list" id="usageInsightList"></ul>
+          </div>
+
+          <!-- 유입 경로 & 실시간 활동 요약 -->
+          <div class="stack-col">
+            <div class="panel-card">
+              <div class="panel-card-head">
+                <div>
+                  <span class="eyebrow">ACQUISITION CHANNELS</span>
+                  <h2>유입 경로 TOP 요약</h2>
+                </div>
+                <button type="button" class="btn-ghost-sm" data-jump-tab="acquisition">전체 보기 →</button>
+              </div>
+              <div id="overviewChannelList" class="mini-bars-list"></div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-card-head">
+                <div>
+                  <span class="eyebrow">LIVE STREAM</span>
+                  <h2>최근 활동 피드</h2>
+                </div>
+                <button type="button" class="btn-ghost-sm" data-jump-tab="activity">전체 로그 →</button>
+              </div>
+              <div id="overviewActivityFeed" class="activity-feed compact"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- [TAB 2] 사용자 & 사용도 평가 -->
+      <section class="admin-panel" id="panel-users">
+        <div class="panel-card">
+          <div class="toolbar-row">
+            <input type="search" id="userSearchInput" class="search-input" placeholder="닉네임, 아이디, 카테고리, 유입 채널, 진단 태그 검색..." />
+            <select id="userStatusFilter" class="select-input">
+              <option value="all">전체 상태</option>
+              <option value="online">🟢 현재 온라인</option>
+              <option value="studying">🔥 지금 공부 중</option>
+              <option value="registered">정식 회원만</option>
+              <option value="guest">게스트만</option>
+              <option value="atrisk">⚠️ 이탈 위험 / D등급</option>
+            </select>
+            <select id="userGradeFilter" class="select-input">
+              <option value="all">모든 등급 (S~D)</option>
+              <option value="S">S등급 (85+)</option>
+              <option value="A">A등급 (65~84)</option>
+              <option value="B">B등급 (40~64)</option>
+              <option value="C">C등급 (20~39)</option>
+              <option value="D">D등급 (0~19)</option>
+            </select>
+            <select id="userSortSelect" class="select-input">
+              <option value="score">사용도 점수 높은순</option>
+              <option value="recent">최근 활동순</option>
+              <option value="today">오늘 공부 시간순</option>
+              <option value="total">누적 공부 시간순</option>
+              <option value="signup">최신 가입순</option>
+            </select>
+          </div>
+          <div class="table-meta" id="userTableMeta">총 0명</div>
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>사용자 / 상태</th>
+                  <th>유입 경로 · 접속 환경</th>
+                  <th>가입일 · 활동</th>
+                  <th>오늘 / 누적 공부</th>
+                  <th>사용도 평가 (4영역)</th>
+                  <th>진단 · 관리</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- [TAB 3] 유입 경로 분석 -->
+      <section class="admin-panel" id="panel-acquisition">
+        <div class="two-col-grid">
+          <div class="panel-card">
+            <div class="panel-card-head">
+              <div>
+                <span class="eyebrow">CHANNEL ATTRIBUTION</span>
+                <h2>유입 채널별 전환·사용도 성과</h2>
+              </div>
+              <button type="button" class="btn-neon-sm" id="openShareLinkBtn2">🔗 추적 링크 만들기</button>
+            </div>
+            <div class="table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>유입 채널</th>
+                    <th>방문 수</th>
+                    <th>회원 가입</th>
+                    <th>게스트</th>
+                    <th>전환율</th>
+                    <th>평균 사용도</th>
+                    <th>평균 누적 시간</th>
+                  </tr>
+                </thead>
+                <tbody id="channelStatsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-card-head">
+              <div>
+                <span class="eyebrow">DEVICE &amp; ACCESS</span>
+                <h2>기기 및 접속 경로 분포</h2>
+              </div>
+            </div>
+            <h3 class="subhead">기기 유형 (Device)</h3>
+            <div id="deviceBreakdownList" class="mini-bars-list"></div>
+            <h3 class="subhead">접속 방식 (Host / Tunnel)</h3>
+            <div id="accessTypeBreakdownList" class="mini-bars-list"></div>
+          </div>
+        </div>
+
+        <div class="panel-card" style="margin-top:16px;">
+          <div class="panel-card-head">
+            <div>
+              <span class="eyebrow">RECENT VISITS</span>
+              <h2>최근 페이지 유입 로그 (최대 60건)</h2>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>방문 시각</th>
+                  <th>유입 채널</th>
+                  <th>접속 방식 / Host</th>
+                  <th>Referrer / UTM · Ref</th>
+                  <th>기기 · 브라우저 · IP</th>
+                  <th>계정 연결</th>
+                </tr>
+              </thead>
+              <tbody id="recentVisitsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- [TAB 4] 실시간 활동 로그 -->
+      <section class="admin-panel" id="panel-activity">
+        <div class="panel-card">
+          <div class="panel-card-head">
+            <div>
+              <span class="eyebrow">REAL-TIME ACTIVITY TIMELINE</span>
+              <h2>사용자 실시간 활동 로그</h2>
+            </div>
+            <div class="filter-chips" id="activityFilterChips">
+              <button type="button" class="chip active" data-act-filter="all">전체</button>
+              <button type="button" class="chip" data-act-filter="auth">가입 · 로그인</button>
+              <button type="button" class="chip" data-act-filter="visit">페이지 방문</button>
+              <button type="button" class="chip" data-act-filter="study">공부 · 세션</button>
+              <button type="button" class="chip" data-act-filter="room">스터디룸 · 채팅</button>
+            </div>
+          </div>
+          <div id="fullActivityFeed" class="activity-feed"></div>
+        </div>
+      </section>
+
+      <!-- [TAB 5] 스터디룸 현황 -->
+      <section class="admin-panel" id="panel-rooms">
+        <div class="panel-card">
+          <div class="panel-card-head">
+            <div>
+              <span class="eyebrow">STUDY ROOMS</span>
+              <h2>전체 스터디룸 관리</h2>
+            </div>
+            <span class="table-meta" id="roomsTableMeta">0개 방</span>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>방 이름 / 코드</th>
+                  <th>카테고리 · 잠금</th>
+                  <th>방장</th>
+                  <th>인원 / 온라인 / 공부중</th>
+                  <th>스프린트</th>
+                  <th>개설일 · 관리</th>
+                </tr>
+              </thead>
+              <tbody id="roomsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =======================================================
+       3. 사용자 상세 분석 모달
+       ======================================================= -->
+  <dialog id="userDetailModal" class="admin-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div id="detailUserHeader" class="detail-user-header"></div>
+        <button type="button" class="btn-ghost-sm" data-close-modal="userDetailModal">✕ 닫기</button>
+      </div>
+      <div id="userDetailBody" class="modal-body"></div>
+    </div>
+  </dialog>
+
+  <!-- =======================================================
+       4. 유입 추적 공유 링크 생성기 모달
+       ======================================================= -->
+  <dialog id="shareLinkModal" class="admin-modal">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">TRACKABLE SHARE LINK</span>
+          <h2>유입 추적 공유 링크 생성기</h2>
+        </div>
+        <button type="button" class="btn-ghost-sm" data-close-modal="shareLinkModal">✕ 닫기</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">아래 링크로 접속·가입하면 관리자 페이지에서 어느 경로(카카오톡·디스코드·인스타 등)로 유입되었는지 자동 집계됩니다.</p>
+        <div class="auth-form">
+          <label class="field">
+            <span>배포 채널 (utm_source / ref)</span>
+            <select id="shareChannelSelect" class="select-input">
+              <option value="kakao">💬 카카오톡</option>
+              <option value="discord">🎮 디스코드</option>
+              <option value="instagram">📸 인스타그램</option>
+              <option value="everytime">🎓 에브리타임</option>
+              <option value="naver">🟢 네이버 / 블로그</option>
+              <option value="friend">🤝 친구 직접 초대</option>
+              <option value="custom">✏️ 직접 입력</option>
+            </select>
+          </label>
+          <label class="field hidden" id="shareCustomField">
+            <span>직접 입력 채널 코드 (영문)</span>
+            <input type="text" id="shareCustomSource" placeholder="예: school_club" />
+          </label>
+          <label class="field">
+            <span>캠페인 메모 (선택)</span>
+            <input type="text" id="shareCampaignInput" placeholder="예: midterms_event" />
+          </label>
+          <label class="field">
+            <span>특정 스터디방 자동 입장 코드 (선택)</span>
+            <input type="text" id="shareJoinRoomInput" placeholder="예: ROOM-A1B2 (비우면 메인 접속)" />
+          </label>
+          <div class="generated-link-box">
+            <label class="field">
+              <span>생성된 추적 링크 (현재 접속 호스트 기준)</span>
+              <input type="text" id="generatedShareUrl" readonly />
+            </label>
+            <button type="button" class="btn-neon btn-full" id="copyGeneratedUrlBtn">📋 링크 복사하기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="admin.js?v=20261212-5"></script>
+</body>
+</html>

@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark" data-accent="lime">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>STUDYMATE — 집중 공부 타이머</title>
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="STUDYMATE" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2309090b'/%3E%3Ccircle cx='32' cy='34' r='16' fill='none' stroke='%23ccff00' stroke-width='4.5'/%3E%3Cpath d='M32 23v11l7 5' fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap" />
+  <link rel="stylesheet" href="styles.css?v=20261212-7" />
+</head>
+<body>
+  <div id="cheerParticles" class="cheer-particles" aria-hidden="true"></div>
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- =======================================================
+       1. 로그인 / 회원가입 화면
+       ======================================================= -->
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="20" height="20" fill="none">
+            <circle cx="14" cy="15" r="9.5" stroke="currentColor" stroke-width="2.5" />
+            <path d="M14 9.5V15l3.8 2.6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="auth-title">STUDYMATE</h1>
+          <p class="auth-subtitle">친구와 함께 순공 시간을 기록하는 스터디 타이머</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-tab="login">로그인</button>
+        <button type="button" class="auth-tab" data-auth-tab="register">회원가입</button>
+      </div>
+
+      <div id="authErrorBox" class="auth-error hidden"></div>
+
+      <!-- 로그인 폼 -->
+      <form id="loginForm" class="auth-form">
+        <label class="field-group">
+          <span>아이디</span>
+          <input type="text" id="loginUsername" class="input-field" placeholder="영문/숫자 아이디" autocomplete="username" required />
+        </label>
+        <label class="field-group">
+          <span>비밀번호</span>
+          <div class="password-input-wrap">
+            <input type="password" id="loginPassword" class="input-field" placeholder="비밀번호 입력" autocomplete="current-password" required />
+            <button type="button" class="pw-toggle-btn" data-toggle-pw="loginPassword" aria-label="비밀번호 보기">보기</button>
+          </div>
+        </label>
+        <button type="submit" class="btn-primary btn-full">로그인</button>
+        <div class="auth-divider"><span>처음이신가요? 회원가입 10초 완료</span></div>
+        <button type="button" id="guestLoginBtn" class="guest-text-link">회원가입 없이 잠깐 둘러보기</button>
+      </form>
+
+      <!-- 회원가입 폼 -->
+      <form id="registerForm" class="auth-form hidden">
+        <div class="field-row-equal">
+          <label class="field-group">
+            <span>아이디 (영문/숫자 2자+)</span>
+            <input type="text" id="regUsername" class="input-field" placeholder="studyer01" maxlength="24" required />
+          </label>
+          <label class="field-group">
+            <span>비밀번호 (4자+)</span>
+            <div class="password-input-wrap">
+              <input type="password" id="regPassword" class="input-field" placeholder="4자 이상" minlength="4" required />
+              <button type="button" class="pw-toggle-btn" data-toggle-pw="regPassword" aria-label="비밀번호 보기">보기</button>
+            </div>
+          </label>
+        </div>
+
+        <div class="field-row-2">
+          <label class="field-group">
+            <span>닉네임</span>
+            <input type="text" id="regName" class="input-field" placeholder="예: 현빈, 민지" maxlength="16" required />
+          </label>
+          <label class="field-group">
+            <span>아이콘</span>
+            <input type="text" id="regAvatar" class="input-field input-emoji" value="⚡" maxlength="4" required />
+          </label>
+        </div>
+
+        <div class="avatar-presets" id="regAvatarPresets">
+          <button type="button" class="avatar-pick">⚡</button>
+          <button type="button" class="avatar-pick">🧑‍💻</button>
+          <button type="button" class="avatar-pick">🦊</button>
+          <button type="button" class="avatar-pick">🐱</button>
+          <button type="button" class="avatar-pick">🐶</button>
+          <button type="button" class="avatar-pick">🦉</button>
+          <button type="button" class="avatar-pick">🐼</button>
+          <button type="button" class="avatar-pick">🐰</button>
+          <button type="button" class="avatar-pick">🐻</button>
+          <button type="button" class="avatar-pick">🐸</button>
+          <button type="button" class="avatar-pick">🦁</button>
+          <button type="button" class="avatar-pick">🦄</button>
+          <button type="button" class="avatar-pick">🐣</button>
+          <button type="button" class="avatar-pick">🚀</button>
+          <button type="button" class="avatar-pick">🎧</button>
+          <button type="button" class="avatar-pick">🔥</button>
+        </div>
+
+        <div class="field-row-equal">
+          <label class="field-group">
+            <span>공부 분야</span>
+            <select id="regCategory" class="select-field">
+              <option value="수능/고등">수능/고등</option>
+              <option value="대학생/전공">대학생/전공</option>
+              <option value="개발/코딩" selected>개발/코딩</option>
+              <option value="공무원/고시">공무원/고시</option>
+              <option value="자격증/어학">자격증/어학</option>
+              <option value="취업/이직">취업/이직</option>
+              <option value="자율 학습">자율 학습</option>
+            </select>
+          </label>
+          <label class="field-group">
+            <span>일일 목표 (시간)</span>
+            <input type="number" id="regGoalHours" class="input-field" min="1" max="18" value="6" required />
+          </label>
+        </div>
+
+        <label class="field-group">
+          <span>한줄 다짐 (선택)</span>
+          <input type="text" id="regQuote" class="input-field" placeholder="예: 오늘 목표 끝까지 집중하기" maxlength="40" />
+        </label>
+
+        <button type="submit" class="btn-primary btn-full">가입하고 시작하기</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- =======================================================
+       2. 풀스크린 집중 모드 오버레이 (Zen)
+       ======================================================= -->
+  <div id="zenOverlay" class="zen-overlay hidden" role="dialog" aria-modal="true" aria-label="집중 모드">
+    <div class="zen-topbar">
+      <div class="zen-meta-left">
+        <span class="zen-brand">집중 모드</span>
+        <span class="zen-online-pill" id="zenOnlineCount">0명 공부 중</span>
+      </div>
+      <button type="button" class="btn-ghost-sm" id="zenExitBtn">나가기 (Esc)</button>
+    </div>
+    <div class="zen-center">
+      <div class="zen-subject-badge" id="zenSubjectBadge">💻 전공/코딩</div>
+      <div class="zen-status-pill" id="zenStatusPill">대기 중</div>
+      <div class="zen-digits" id="zenDigits">00:00:00</div>
+      <div class="zen-pinned-task hidden" id="zenPinnedTask">
+        <span class="pin-badge">고정됨</span>
+        <span id="zenPinnedTaskText"></span>
+      </div>
+      <div class="zen-sprint-readout hidden" id="zenSprintReadout"></div>
+    </div>
+    <div class="zen-controls">
+      <button type="button" class="btn-timer-primary" id="zenStartPauseBtn">시작 (Space)</button>
+      <button type="button" class="btn-timer-break" id="zenBreakBtn">휴식 전환 (B)</button>
+    </div>
+  </div>
+
+  <!-- =======================================================
+       3. 메인 앱 셸
+       ======================================================= -->
+  <div id="appShell" class="app-layout hidden">
+    <!-- PC 좌측 고정 사이드바 -->
+    <aside class="sidebar" aria-label="메뉴">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="18" height="18" fill="none">
+              <circle cx="14" cy="15" r="9.5" stroke="currentColor" stroke-width="2.5" />
+              <path d="M14 9.5V15l3.8 2.6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">STUDYMATE</div>
+            <div class="sidebar-live-badge" id="sidebarLiveBadge">● 0명 공부 중</div>
+          </div>
+        </div>
+
+        <nav class="side-nav">
+          <button type="button" class="side-nav-btn active" data-nav="timer">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg>
+            <span>타이머</span>
+          </button>
+          <button type="button" class="side-nav-btn" data-nav="rooms">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>스터디룸</span>
+          </button>
+          <button type="button" class="side-nav-btn" data-nav="everyone">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span>전체 현황</span>
+          </button>
+          <button type="button" class="side-nav-btn" data-nav="stats">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+            <span>통계 &amp; 플래너</span>
+          </button>
+          <button type="button" class="side-nav-btn" data-nav="settings">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+            <span>설정</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-user-card" id="sidebarUserCard">
+          <span class="sidebar-user-avatar" id="sidebarUserAvatar">⚡</span>
+          <div class="sidebar-user-meta">
+            <strong id="sidebarUserName">나</strong>
+            <span id="sidebarUserCategory">개발/코딩</span>
+          </div>
+        </div>
+        <a href="/admin" class="btn-ghost-sm btn-full hidden" id="adminPageLink" style="text-align:center;text-decoration:none;border-color:rgba(204,255,0,0.45);color:#ccff00;">관리자 대시보드</a>
+        <button type="button" class="btn-ghost-sm btn-full" id="logoutBtn">로그아웃</button>
+      </div>
+    </aside>
+
+    <!-- 우측 메인 영역 -->
+    <div class="main-area">
+      <!-- 슬림 상단바 (PC & 모바일 공통, 계정/로그아웃 접근 포함) -->
+      <header class="slim-topbar">
+        <div class="topbar-left">
+          <span class="topbar-clock" id="topLiveClock">2026.12.12 (토) 00:00:00</span>
+          <button type="button" class="dday-pill" id="topDdayBadge" title="설정에서 D-Day 수정">
+            <span class="dday-dot"></span>
+            <span id="ddayTitleText">목표 달성</span>
+            <strong id="ddayValueText">D-14</strong>
+          </button>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="topbar-live-timer hidden" id="topbarLiveTimerPill" title="타이머 화면으로 이동">
+            <span class="live-pulse-dot" aria-hidden="true"></span>
+            <span id="topbarLiveTimerText">00:00:00</span>
+          </button>
+          <span class="sync-pill" id="syncStatusPill">실시간</span>
+          <button type="button" class="btn-ghost-sm notif-bell-btn" id="notifBellBtn" title="알림함">
+            <span>🔔</span>
+            <span class="notif-dot hidden" id="notifUnreadBadge">0</span>
+          </button>
+          <button type="button" class="btn-ghost-sm account-pill" id="topbarAccountBtn" title="계정 및 로그아웃">
+            <span id="topbarAccountAvatar">⚡</span>
+            <span id="topbarAccountName">나</span>
+          </button>
+          <button type="button" class="btn-ghost-sm pc-only-btn" id="openCommandPaletteBtn" title="빠른 명령 (Ctrl+K)">⌘K</button>
+          <button type="button" class="btn-ghost-sm" id="openZenModeBtn" title="집중 모드 (F)">집중 화면</button>
+        </div>
+      </header>
+
+      <!-- 5개 카테고리 독립 뷰 -->
+      <main class="views-container">
+        <!-- 미읽은 찌르기/응원/스프린트 도착 배너 (앱·링크 접속 시 표시) -->
+        <div class="arrival-notif-banner hidden" id="arrivalNotifBanner">
+          <div class="arrival-notif-left">
+            <span class="arrival-notif-badge" id="arrivalNotifBadge">🔔 새 알림</span>
+            <div class="arrival-notif-text">
+              <strong id="arrivalNotifTitle">친구가 찌르기를 보냈어요!</strong>
+              <span id="arrivalNotifBody"></span>
+            </div>
+          </div>
+          <div class="arrival-notif-actions">
+            <button type="button" class="btn-primary-xs" id="arrivalNotifGoBtn">방 보기</button>
+            <button type="button" class="btn-ghost-sm" id="arrivalNotifDismissBtn">확인</button>
+          </div>
+        </div>
+
+        <!-- 게스트 안내 배너 (모바일·PC에서 바로 로그인/회원가입 전환 가능) -->
+        <div class="guest-banner hidden" id="guestUpgradeBanner">
+          <div class="guest-banner-text">
+            <strong>게스트로 이용 중이에요</strong>
+            <span>다른 기기에서도 기록을 이어가려면 회원가입하거나 로그인하세요</span>
+          </div>
+          <div class="guest-banner-actions">
+            <button type="button" class="btn-primary-xs" id="guestOpenUpgradeBtn">기록 유지 가입</button>
+            <button type="button" class="btn-ghost-sm" id="guestGoLoginBtn">다른 계정 로그인</button>
+          </div>
+        </div>
+
+        <!-- [VIEW 1] 타이머 -->
+        <section class="view-page active" data-view="timer">
+          <div class="card hero-summary-card">
+            <div class="hero-summary-left">
+              <div class="hero-top-row">
+                <span class="hero-kicker" id="timerDateLabel">오늘의 총 순공 시간</span>
+                <button type="button" class="room-quick-chip hidden" id="homeMyRoomChip"></button>
+              </div>
+              <div class="hero-total-digits" id="heroTotalStudy">00:00:00</div>
+              <div class="hero-mini-stats">
+                <span>집중 효율 <strong id="statFocusEfficiency">100%</strong></span>
+                <span>·</span>
+                <span>최장 연속 <strong id="statLongestFocus">00:00</strong></span>
+                <span>·</span>
+                <span>휴식 <strong id="statTotalBreak">00:00:00</strong></span>
+              </div>
+            </div>
+            <div class="hero-summary-right">
+              <div class="goal-row">
+                <span>목표 <strong id="dailyGoalLabel">6시간 00분</strong></span>
+                <strong class="accent-mono" id="dailyGoalPercent">0%</strong>
+              </div>
+              <div class="mini-progress-track">
+                <div class="mini-progress-fill" id="dailyGoalBar" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 참여 중인 방의 활성 스프린트 미니 배너 -->
+          <div class="sprint-banner hidden" id="homeSprintBanner">
+            <div class="sprint-banner-left">
+              <span class="sprint-pulse">방 스프린트</span>
+              <strong id="homeSprintText">25분 같이 달리기</strong>
+            </div>
+            <div class="sprint-banner-right">
+              <span class="sprint-countdown" id="homeSprintCountdown">25:00</span>
+              <button type="button" class="btn-ghost-sm" id="homeSprintGoBtn">방 보기</button>
+            </div>
+          </div>
+
+          <!-- 중앙 메인 타이머 카드 -->
+          <article class="card timer-hero-card timer-style-ring" id="timerHeroCard" data-status="idle">
+            <div class="timer-top-bar">
+              <div class="mode-tabs" role="tablist">
+                <button type="button" class="mode-tab active" data-mode="stopwatch">스톱워치</button>
+                <button type="button" class="mode-tab" data-mode="pomodoro">뽀모도로</button>
+                <button type="button" class="mode-tab" data-mode="countdown">카운트다운</button>
+              </div>
+              <div class="timer-suboptions" id="timerSuboptions"></div>
+            </div>
+
+            <!-- 핀 고정 과제 배너 -->
+            <div class="pinned-task-banner hidden" id="pinnedTaskBanner">
+              <div class="pinned-task-left">
+                <span class="pin-badge">고정 과제</span>
+                <span class="pinned-task-text" id="pinnedTaskText"></span>
+              </div>
+              <div class="pinned-task-actions">
+                <button type="button" class="btn-primary-xs" id="completePinnedTaskBtn">완료</button>
+                <button type="button" class="btn-ghost-sm" id="unpinTaskBtn">해제</button>
+              </div>
+            </div>
+
+            <!-- 현재 과목 표시 + 빠른 과목 전환 바 -->
+            <div class="active-subject-center">
+              <span class="active-subject-badge">
+                <span class="subject-color-dot" id="activeSubjectDot"></span>
+                <span id="activeSubjectLabel">💻 전공/코딩</span>
+              </span>
+              <div class="quick-subject-bar" id="quickSubjectBar" aria-label="빠른 과목 전환"></div>
+            </div>
+
+            <!-- 타이머 디스플레이 -->
+            <div class="timer-ring-stage">
+              <div class="timer-ring-wrap" id="timerRingToggle" role="button" tabindex="0" title="클릭하여 시작 / 일시정지">
+                <svg class="timer-ring-svg" viewBox="0 0 260 260" aria-hidden="true">
+                  <circle class="ring-track" cx="130" cy="130" r="114" />
+                  <circle class="ring-progress" id="timerProgressCircle" cx="130" cy="130" r="114" />
+                </svg>
+                <div class="timer-center-content">
+                  <span class="timer-status-pill" id="timerStatusPill">대기 중</span>
+                  <div class="timer-digits" id="timerDigits">00:00:00</div>
+                  <div class="timer-secondary-readout" id="timerSecondaryReadout">눌러서 시작하기</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 컨트롤 버튼 -->
+            <div class="timer-controls">
+              <button type="button" class="btn-timer-primary" id="startPauseBtn">
+                <span id="startPauseIcon">▶</span>
+                <span id="startPauseText">공부 시작</span>
+              </button>
+              <button type="button" class="btn-timer-break" id="toggleBreakBtn" title="단축키 B">
+                <span id="toggleBreakText">휴식 전환</span>
+              </button>
+              <button type="button" class="btn-timer-finish" id="finishSessionBtn" disabled>
+                <span>기록 완료</span>
+              </button>
+              <button type="button" class="btn-timer-manual" id="openManualRecordBtn">+ 수동</button>
+            </div>
+          </article>
+
+          <!-- 하단: 과목 / 할 일 / 사운드 -->
+          <article class="card timer-bottom-card">
+            <div class="subtab-bar">
+              <button type="button" class="subtab-btn active" data-home-tab="subjects">과목별 측정</button>
+              <button type="button" class="subtab-btn" data-home-tab="todos">오늘 할 일 <span class="count-badge" id="todoBadgeCount">0/0</span></button>
+              <button type="button" class="subtab-btn" data-home-tab="sounds">사운드</button>
+              <div class="subtab-right-action">
+                <button type="button" class="btn-ghost-sm" id="toggleAddSubjectBtn">+ 과목 추가</button>
+              </div>
+            </div>
+
+            <div class="subtab-panel active" id="homeSubjectsPanel">
+              <form id="addSubjectForm" class="inline-form hidden">
+                <div class="inline-form-row">
+                  <input type="text" id="newSubjectName" class="input-field" placeholder="과목명 (예: 미적분학, 토익)" maxlength="20" required />
+                  <input type="text" id="newSubjectEmoji" class="input-field input-emoji" value="📚" maxlength="4" />
+                </div>
+                <div class="inline-form-row color-submit-row">
+                  <div class="color-swatches" id="subjectColorPicker">
+                    <button type="button" class="color-dot active" data-color="#ccff00" style="--dot:#ccff00"></button>
+                    <button type="button" class="color-dot" data-color="#ff2e93" style="--dot:#ff2e93"></button>
+                    <button type="button" class="color-dot" data-color="#ff5500" style="--dot:#ff5500"></button>
+                    <button type="button" class="color-dot" data-color="#a855f7" style="--dot:#a855f7"></button>
+                    <button type="button" class="color-dot" data-color="#00f5a0" style="--dot:#00f5a0"></button>
+                    <button type="button" class="color-dot" data-color="#ffffff" style="--dot:#ffffff"></button>
+                  </div>
+                  <button type="submit" class="btn-primary-xs">저장</button>
+                </div>
+              </form>
+              <div class="subject-list" id="subjectList"></div>
+            </div>
+
+            <div class="subtab-panel" id="homeTodosPanel">
+              <div class="todo-panel-header">
+                <span class="card-subtitle" id="todoProgressText">0 / 0 완료</span>
+                <button type="button" class="btn-ghost-sm" id="clearCompletedTodosBtn">완료 정리</button>
+              </div>
+              <form id="addTodoForm" class="todo-add-form">
+                <input type="text" id="todoInput" class="input-field" placeholder="할 일을 입력하세요..." maxlength="50" required />
+                <select id="todoSubjectSelect" class="select-field"></select>
+                <button type="submit" class="btn-primary-xs">추가</button>
+              </form>
+              <ul class="todo-list" id="todoList"></ul>
+            </div>
+
+            <div class="subtab-panel" id="homeSoundsPanel">
+              <div class="todo-panel-header">
+                <span class="card-subtitle">백색소음 믹싱 &amp; 집중 사운드</span>
+                <button type="button" class="btn-ghost-sm" id="muteAllSoundsBtn">소리 끄기</button>
+              </div>
+              <div class="sound-mixer-grid" id="soundMixerList"></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- [VIEW 2] 스터디룸 (내 스터디룸 / 전체 방 탐색 2탭 구성) -->
+        <section class="view-page" data-view="rooms">
+          <!-- 2-A. 스터디룸 로비 -->
+          <div id="roomLobbyView">
+            <div class="view-header">
+              <div>
+                <h2 class="view-title">스터디룸</h2>
+                <p class="view-desc">참여 중인 방으로 바로 들어가거나 새로운 공부방을 찾아보세요</p>
+              </div>
+              <div class="inline-form-row">
+                <button type="button" class="btn-ghost" id="openJoinByCodeBtn">코드 입장</button>
+                <button type="button" class="btn-primary" id="openCreateRoomBtn">+ 공부방 만들기</button>
+              </div>
+            </div>
+
+            <div class="room-lobby-tabs" role="tablist">
+              <button type="button" class="room-lobby-tab active" data-room-lobby-tab="mine" id="roomTabMine">
+                <span>내 스터디룸</span>
+                <span class="count-badge" id="myRoomsCountBadge">0</span>
+              </button>
+              <button type="button" class="room-lobby-tab" data-room-lobby-tab="explore" id="roomTabExplore">
+                <span>전체 방 탐색</span>
+                <span class="count-badge" id="allRoomsCountBadge">0</span>
+              </button>
+            </div>
+
+            <!-- 탭 1: 내 스터디룸 -->
+            <div class="rooms-section" id="roomMineSection">
+              <div class="rooms-grid" id="myRoomsGrid"></div>
+            </div>
+
+            <!-- 탭 2: 전체 방 탐색 -->
+            <div class="rooms-section hidden" id="roomExploreSection">
+              <div class="room-explore-toolbar">
+                <input type="text" id="roomSearchInput" class="input-field" placeholder="방 이름 또는 코드 검색..." />
+                <select id="roomCategorySelect" class="select-field select-compact">
+                  <option value="ALL">모든 분야</option>
+                  <option value="수능/고등">수능/고등</option>
+                  <option value="대학생/전공">대학생/전공</option>
+                  <option value="개발/코딩">개발/코딩</option>
+                  <option value="공무원/고시">공무원/고시</option>
+                  <option value="자격증/어학">자격증/어학</option>
+                  <option value="취업/이직">취업/이직</option>
+                  <option value="자율 학습">자율 학습</option>
+                </select>
+                <div class="filter-pills" id="roomAccessFilters">
+                  <button type="button" class="filter-pill active" data-room-access="ALL">전체</button>
+                  <button type="button" class="filter-pill" data-room-access="OPEN">공개</button>
+                  <button type="button" class="filter-pill" data-room-access="LOCKED">비번</button>
+                  <button type="button" class="filter-pill" data-room-access="AVAILABLE">빈자리</button>
+                </div>
+              </div>
+              <div class="rooms-grid" id="allRoomsGrid"></div>
+            </div>
+          </div>
+
+          <!-- 2-B. 스터디룸 내부 -->
+          <div id="roomInsideView" class="hidden">
+            <div class="room-inside-topbar card">
+              <div class="room-inside-left">
+                <button type="button" class="btn-ghost-sm" id="backToLobbyBtn">← 목록</button>
+                <div>
+                  <div class="room-inside-title-row">
+                    <h2 class="view-title" id="insideRoomName">스터디방</h2>
+                    <span class="room-lock-badge" id="insideRoomLockBadge">공개</span>
+                    <span class="room-cat-badge" id="insideRoomCatBadge">개발/코딩</span>
+                  </div>
+                  <p class="view-desc" id="insideRoomDesc"></p>
+                </div>
+              </div>
+              <div class="room-inside-actions">
+                <button type="button" class="btn-secondary-pill" id="copyRoomInviteBtn">초대 링크 복사</button>
+                <button type="button" class="btn-ghost-sm" id="leaveRoomBtn">나가기</button>
+                <button type="button" class="btn-ghost-sm danger-text hidden" id="deleteRoomBtn">방 삭제</button>
+              </div>
+            </div>
+
+            <!-- 방 협동 목표 & 동기화 스프린트 -->
+            <div class="room-tools-row">
+              <div class="card coop-card">
+                <div class="coop-top">
+                  <button type="button" class="goal-edit-trigger" id="coopGoalBtn">
+                    <span>방 공동 목표</span>
+                    <strong id="coopGoalLabel">10시간 00분</strong>
+                  </button>
+                  <span class="accent-mono" id="coopGoalPercent">0%</span>
+                </div>
+                <div class="mini-progress-track">
+                  <div class="mini-progress-fill" id="coopGoalBar" style="width:0%"></div>
+                </div>
+                <div class="coop-sub" id="coopTotalText">방 전체 순공 합계 00:00:00</div>
+              </div>
+
+              <div class="card sprint-card">
+                <div class="sprint-card-top">
+                  <span class="card-title">방 같이 달리기</span>
+                  <div class="sprint-start-controls" id="sprintStartControls">
+                    <select id="sprintDurationSelect" class="select-field select-compact">
+                      <option value="25">25분</option>
+                      <option value="50">50분</option>
+                    </select>
+                    <button type="button" class="btn-sprint-start" id="startSprintBtn">같이 달리기 시작</button>
+                  </div>
+                  <span class="card-subtitle hidden" id="sprintMemberHint">방장이 시작할 수 있어요</span>
+                </div>
+                <div class="sprint-banner hidden" id="sprintBanner">
+                  <div class="sprint-banner-left">
+                    <span class="sprint-pulse">진행 중</span>
+                    <strong id="sprintLabelText">25분 같이 달리기</strong>
+                    <span class="sprint-starter" id="sprintStarterText"></span>
+                  </div>
+                  <div class="sprint-banner-right">
+                    <span class="sprint-countdown" id="sprintCountdownText">25:00</span>
+                    <button type="button" class="btn-primary-xs hidden" id="joinSprintTimerBtn">내 타이머 시작</button>
+                    <button type="button" class="btn-ghost-sm hidden" id="stopSprintBtn">중단</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 모바일 방 내부 전환 탭 -->
+            <div class="room-mobile-tabs">
+              <button type="button" class="room-mobile-tab active" data-room-mobile-tab="desks">책상 (<span id="mobileInsideMemberCount">0</span>)</button>
+              <button type="button" class="room-mobile-tab" data-room-mobile-tab="chat">라이브 채팅</button>
+            </div>
+
+            <!-- 책상 그리드 + 방 채팅 -->
+            <div class="room-workspace-grid" id="roomWorkspaceGrid" data-mobile-pane="desks">
+              <article class="card room-desks-card">
+                <header class="card-header">
+                  <div>
+                    <h3 class="card-title">열공 책상 (<span id="insideMemberCount">0</span>명)</h3>
+                    <p class="card-subtitle">함께 공부 중인 멤버들의 실시간 집중 시간</p>
+                  </div>
+                  <div class="filter-pills" id="deskStatusFilters">
+                    <button type="button" class="filter-pill active" data-desk-filter="ALL">전체</button>
+                    <button type="button" class="filter-pill" data-desk-filter="studying">공부 중</button>
+                    <button type="button" class="filter-pill" data-desk-filter="online">온라인</button>
+                  </div>
+                </header>
+                <div class="room-top3-bar" id="roomInsideTop3Bar"></div>
+                <div class="desk-grid" id="deskGrid"></div>
+              </article>
+
+              <article class="card room-chat-card">
+                <header class="card-header">
+                  <div>
+                    <h3 class="card-title">라이브 채팅</h3>
+                    <p class="card-subtitle">응원 및 집중 알림</p>
+                  </div>
+                </header>
+                <div class="quick-cheer-row">
+                  <button type="button" class="cheer-btn" data-room-cheer="🔥" data-label="화이팅!">🔥 화이팅</button>
+                  <button type="button" class="cheer-btn" data-room-cheer="👏" data-label="최고예요!">👏 박수</button>
+                  <button type="button" class="cheer-btn" data-room-cheer="☕" data-label="잠깐 쉬어가요">☕ 쉬어가</button>
+                  <button type="button" class="cheer-btn" data-room-cheer="⚡" data-label="집중!">⚡ 집중</button>
+                </div>
+                <ul class="cheer-feed-list" id="roomChatFeed"></ul>
+                <form id="roomChatForm" class="chat-input-form">
+                  <input type="text" id="roomChatInput" class="input-field" placeholder="메시지 입력..." maxlength="180" required />
+                  <button type="submit" class="btn-primary-xs">전송</button>
+                </form>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- [VIEW 3] 전체 현황 -->
+        <section class="view-page" data-view="everyone">
+          <div class="card live-clock-hero">
+            <div class="clock-hero-left">
+              <span class="clock-kicker">현재 시각 · 실시간 현황</span>
+              <div class="everyone-clock-time" id="everyoneClockTime">00:00:00</div>
+              <div class="everyone-clock-date" id="everyoneClockDate">2026년 12월 12일 토요일</div>
+            </div>
+            <div class="clock-hero-stats">
+              <div class="global-stat-box">
+                <span class="stat-label">지금 공부 중</span>
+                <strong class="global-stat-val accent-mono" id="globalStudyingCount">0명</strong>
+              </div>
+              <div class="global-stat-box">
+                <span class="stat-label">온라인 / 전체</span>
+                <strong class="global-stat-val" id="globalOnlineTotal">0 / 0명</strong>
+              </div>
+              <div class="global-stat-box">
+                <span class="stat-label">내 순위</span>
+                <strong class="global-stat-val accent-mono" id="globalMyRank">-위</strong>
+              </div>
+              <div class="global-stat-box">
+                <span class="stat-label">오늘 전체 합계</span>
+                <strong class="global-stat-val" id="globalCombinedTime">00:00:00</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="ev-section-head">
+            <span class="ev-section-title">🏆 실시간 TOP 3</span>
+            <div class="period-tabs" id="everyonePeriodTabs" role="tablist">
+              <button type="button" class="period-tab active" data-ev-period="today">오늘</button>
+              <button type="button" class="period-tab" data-ev-period="week">주간</button>
+              <button type="button" class="period-tab" data-ev-period="month">월간</button>
+            </div>
+          </div>
+          <div class="podium-grid" id="everyonePodium"></div>
+
+          <div class="card studying-now-card" id="everyoneStudyingCard">
+            <div class="studying-now-head">
+              <div class="studying-now-title-wrap">
+                <span class="live-pulse-dot" aria-hidden="true"></span>
+                <h3 class="card-title">지금 공부 중인 사람들</h3>
+                <span class="studying-now-badge" id="everyoneStudyingCountBadge">0명</span>
+              </div>
+              <span class="card-subtitle">실시간으로 공부 시간이 흘러가고 있어요</span>
+            </div>
+            <div class="studying-now-grid" id="everyoneStudyingList"></div>
+          </div>
+
+          <div class="card my-rank-sticky-bar" id="myRankStickyBar">
+            <div class="my-rank-info">
+              <span class="pin-badge">내 순위</span>
+              <strong id="myRankSummaryText">계산 중...</strong>
+            </div>
+            <button type="button" class="btn-ghost-sm" id="jumpToMyRankBtn">내 위치로</button>
+          </div>
+
+          <div class="filter-bar compact-filter-bar">
+            <div class="filter-pills" id="everyoneStatusFilters">
+              <button type="button" class="filter-pill active" data-ev-status="ALL">모두</button>
+              <button type="button" class="filter-pill" data-ev-status="studying">공부 중</button>
+              <button type="button" class="filter-pill" data-ev-status="break">휴식</button>
+              <button type="button" class="filter-pill" data-ev-status="online">온라인</button>
+            </div>
+            <div class="filter-right-controls">
+              <select id="everyoneCategorySelect" class="select-field select-compact" aria-label="카테고리 필터">
+                <option value="ALL">전체 카테고리</option>
+                <option value="수능/고등">수능/고등</option>
+                <option value="대학생/전공">대학생/전공</option>
+                <option value="개발/코딩">개발/코딩</option>
+                <option value="공무원/고시">공무원/고시</option>
+                <option value="자격증/어학">자격증/어학</option>
+                <option value="취업/이직">취업/이직</option>
+                <option value="자율 학습">자율 학습</option>
+              </select>
+              <select id="everyoneSortSelect" class="select-field select-compact">
+                <option value="time">공부 시간 순</option>
+                <option value="studying">공부 중 우선</option>
+                <option value="recent">최근 활동 순</option>
+              </select>
+              <input type="text" id="everyoneSearchInput" class="input-field search-compact" placeholder="닉네임/과목 검색..." />
+            </div>
+          </div>
+
+          <div class="everyone-list" id="everyoneList"></div>
+
+          <div class="pagination-bar hidden" id="everyonePagination">
+            <span class="card-subtitle" id="everyonePageMeta">20명 표시 중</span>
+            <div class="inline-form-row">
+              <button type="button" class="btn-ghost-sm" id="everyoneLoadMoreBtn">+ 20명 더 보기</button>
+              <button type="button" class="btn-ghost-sm" id="everyoneShowAllBtn">전체 보기</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- [VIEW 4] 통계 & 플래너 -->
+        <section class="view-page" data-view="stats">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">통계 &amp; 플래너</h2>
+              <p class="view-desc">타이머 측정과 동시에 실시간으로 반영되는 학습 분석</p>
+            </div>
+          </div>
+
+          <!-- 실시간 통계 요약 4카드 -->
+          <div class="stats-live-kpi-grid" id="statsLiveSummaryRow">
+            <div class="card stats-kpi-card">
+              <span class="stat-label">오늘 총 순공</span>
+              <strong class="stats-kpi-val accent-mono" id="statsLiveToday">00:00:00</strong>
+            </div>
+            <div class="card stats-kpi-card">
+              <span class="stat-label">현재 집중 과목</span>
+              <strong class="stats-kpi-val" id="statsLiveActiveSubj">-</strong>
+            </div>
+            <div class="card stats-kpi-card">
+              <span class="stat-label">일일 목표 달성</span>
+              <strong class="stats-kpi-val accent-mono" id="statsLiveGoalPct">0%</strong>
+              <div class="mini-progress-track stats-kpi-track"><div class="mini-progress-fill" id="statsLiveGoalBar" style="width:0%"></div></div>
+            </div>
+            <div class="card stats-kpi-card">
+              <span class="stat-label">오늘 기록 세션</span>
+              <strong class="stats-kpi-val" id="statsLiveSessionCount">0회</strong>
+            </div>
+          </div>
+
+          <article class="card">
+            <div class="subtab-bar">
+              <button type="button" class="subtab-btn active" data-stats-tab="timetable">10분 타임테이블</button>
+              <button type="button" class="subtab-btn" data-stats-tab="weekly">7일 추이 &amp; 도넛</button>
+              <button type="button" class="subtab-btn" data-stats-tab="logs">세션 로그 &amp; 메모</button>
+              <button type="button" class="subtab-btn" data-stats-tab="card">인증 카드</button>
+            </div>
+
+            <div class="subtab-panel active" id="statsTimetablePanel">
+              <div class="todo-panel-header">
+                <div class="timetable-legend" id="timetableLegend"></div>
+                <div class="tt-live-block-wrap" id="ttActiveBlockWrap">
+                  <span class="card-subtitle" id="ttActiveBlockInfo">현재 10분 칸: 대기 중</span>
+                  <div class="tt-live-block-track"><div class="tt-live-block-fill" id="ttActiveBlockFill" style="width:0%"></div></div>
+                </div>
+              </div>
+              <div class="tt-header-row" aria-hidden="true">
+                <span>시각</span><span>00</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50분</span>
+              </div>
+              <div class="timetable-grid" id="timetableGrid"></div>
+            </div>
+
+            <div class="subtab-panel" id="statsWeeklyPanel">
+              <div class="stats-dual-grid">
+                <div>
+                  <div class="weekly-header-bar">
+                    <span class="streak-pill" id="streakBadge">0일 연속 공부 중</span>
+                    <span class="weekly-avg-text" id="weeklySummaryText">최근 7일 합계 0분</span>
+                  </div>
+                  <div class="weekly-chart-grid" id="weeklyChartGrid"></div>
+                </div>
+                <div>
+                  <h3 class="section-heading">과목별 분포</h3>
+                  <div class="donut-summary-row">
+                    <div class="donut-wrap">
+                      <svg id="subjectDonutSvg" viewBox="0 0 100 100" width="132" height="132" aria-hidden="true"></svg>
+                      <div class="donut-center">
+                        <span class="donut-center-label">TOTAL</span>
+                        <strong class="donut-center-val" id="donutTotalLabel">00:00:00</strong>
+                      </div>
+                    </div>
+                    <div class="donut-legend-mini" id="donutLegendMini"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="subtab-panel" id="statsLogsPanel">
+              <div class="stats-dual-grid">
+                <div>
+                  <h3 class="section-heading">오늘 세션 로그 (<span id="sessionCountBadge">0</span>)</h3>
+                  <div class="session-log-list" id="sessionLogList"></div>
+                </div>
+                <div>
+                  <div class="memo-toolbar">
+                    <h3 class="section-heading" style="margin:0">퀵 메모장</h3>
+                    <div class="memo-btn-group">
+                      <button type="button" class="btn-ghost-sm" id="insertTimeMemoBtn">시각 삽입</button>
+                      <button type="button" class="btn-ghost-sm" id="copyMemoBtn">복사</button>
+                      <button type="button" class="btn-ghost-sm" id="clearMemoBtn">비우기</button>
+                    </div>
+                  </div>
+                  <textarea id="scratchpadTextarea" class="scratchpad-textarea" rows="10" placeholder="오답 포인트, 기억할 개념 등을 자유롭게 기록하세요..."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="subtab-panel" id="statsCardPanel">
+              <div class="share-card-grid">
+                <div class="canvas-preview-wrap">
+                  <canvas id="shareCardCanvas" width="760" height="460"></canvas>
+                </div>
+                <div class="share-card-actions">
+                  <textarea id="sharePreviewTextarea" class="share-textarea" rows="10" readonly></textarea>
+                  <div class="inline-form-row">
+                    <button type="button" class="btn-ghost btn-full" id="copyShareTextBtn">텍스트 복사</button>
+                    <button type="button" class="btn-primary btn-full" id="downloadSharePngBtn">PNG 이미지 저장</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- [VIEW 5] 설정 (모바일·게스트 계정 전환 & 로그아웃 카드 포함) -->
+        <section class="view-page" data-view="settings">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">설정</h2>
+              <p class="view-desc">계정 전환, 테마, 목표 및 알림 환경을 관리하세요</p>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <!-- 계정 & 로그아웃 카드 (모바일/게스트 필수 진입점) -->
+            <article class="card settings-account-card">
+              <div class="card-header" style="margin-bottom:8px;">
+                <div>
+                  <h3 class="card-title">계정 및 로그인</h3>
+                  <p class="card-subtitle" id="settingsAccountMeta">계정 정보 불러오는 중...</p>
+                </div>
+                <span class="pin-badge" id="settingsAccountBadge">회원</span>
+              </div>
+              <div class="settings-form">
+                <div class="guest-upgrade-box hidden" id="settingsGuestUpgradeBox">
+                  <p class="card-subtitle" style="margin:0 0 8px;">지금까지의 공부 기록과 과목을 그대로 유지한 채 정식 회원으로 전환할 수 있어요.</p>
+                  <button type="button" class="btn-primary btn-full" id="settingsUpgradeGuestBtn">현재 기록 유지하고 회원가입</button>
+                </div>
+                <a href="/admin" class="btn-ghost btn-full hidden" id="settingsAdminLink" style="text-align:center;text-decoration:none;border-color:rgba(204,255,0,0.45);color:#ccff00;">관리자 대시보드 열기</a>
+                <button type="button" class="btn-ghost btn-full danger-text" id="settingsLogoutBtn">로그아웃 / 다른 계정 로그인</button>
+              </div>
+            </article>
+
+            <!-- 프로필 카드 -->
+            <article class="card">
+              <h3 class="card-title">내 프로필</h3>
+              <form id="settingsProfileForm" class="settings-form">
+                <div class="field-row-2">
+                  <label class="field-group">
+                    <span>닉네임</span>
+                    <input type="text" id="setProfileName" class="input-field" maxlength="16" required />
+                  </label>
+                  <label class="field-group">
+                    <span>아이콘</span>
+                    <input type="text" id="setProfileAvatar" class="input-field input-emoji" maxlength="4" required />
+                  </label>
+                </div>
+                <div class="avatar-presets" id="setAvatarPresets">
+                  <button type="button" class="avatar-pick">⚡</button>
+                  <button type="button" class="avatar-pick">🧑‍💻</button>
+                  <button type="button" class="avatar-pick">🦊</button>
+                  <button type="button" class="avatar-pick">🐱</button>
+                  <button type="button" class="avatar-pick">🦉</button>
+                  <button type="button" class="avatar-pick">🐼</button>
+                  <button type="button" class="avatar-pick">🐰</button>
+                  <button type="button" class="avatar-pick">🚀</button>
+                </div>
+                <label class="field-group">
+                  <span>공부 분야</span>
+                  <select id="setProfileCategory" class="select-field">
+                    <option value="수능/고등">수능/고등</option>
+                    <option value="대학생/전공">대학생/전공</option>
+                    <option value="개발/코딩">개발/코딩</option>
+                    <option value="공무원/고시">공무원/고시</option>
+                    <option value="자격증/어학">자격증/어학</option>
+                    <option value="취업/이직">취업/이직</option>
+                    <option value="자율 학습">자율 학습</option>
+                  </select>
+                </label>
+                <label class="field-group">
+                  <span>한줄 다짐</span>
+                  <input type="text" id="setProfileQuote" class="input-field" maxlength="50" />
+                </label>
+                <button type="submit" class="btn-primary">프로필 저장</button>
+              </form>
+            </article>
+
+            <!-- 테마 & 타이머 스타일 카드 -->
+            <article class="card">
+              <h3 class="card-title">화면 스타일</h3>
+              <div class="settings-form">
+                <div class="field-group">
+                  <span>화면 밝기</span>
+                  <div class="choice-pills">
+                    <button type="button" class="choice-pill active" data-theme-pick="dark">다크 블랙</button>
+                    <button type="button" class="choice-pill" data-theme-pick="light">클린 화이트</button>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <span>포인트 컬러</span>
+                  <div class="accent-grid">
+                    <button type="button" class="accent-choice active" data-accent-pick="lime"><span class="swatch-dot" style="background:#ccff00"></span>Acid Lime</button>
+                    <button type="button" class="accent-choice" data-accent-pick="pink"><span class="swatch-dot" style="background:#ff2e93"></span>Cyber Pink</button>
+                    <button type="button" class="accent-choice" data-accent-pick="orange"><span class="swatch-dot" style="background:#ff5500"></span>Volt Orange</button>
+                    <button type="button" class="accent-choice" data-accent-pick="violet"><span class="swatch-dot" style="background:#a855f7"></span>Neon Violet</button>
+                    <button type="button" class="accent-choice" data-accent-pick="mint"><span class="swatch-dot" style="background:#00f5a0"></span>Matrix Mint</button>
+                    <button type="button" class="accent-choice" data-accent-pick="mono"><span class="swatch-dot" style="background:#ffffff"></span>Pure Mono</button>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <span>타이머 디스플레이</span>
+                  <div class="choice-pills">
+                    <button type="button" class="choice-pill active" data-timer-style="ring">미니멀 링</button>
+                    <button type="button" class="choice-pill" data-timer-style="digital">빅 디지털</button>
+                    <button type="button" class="choice-pill" data-timer-style="compact">컴팩트</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- 목표 · D-Day · 뽀모도로 커스텀 -->
+            <article class="card">
+              <h3 class="card-title">목표 · D-Day · 뽀모도로</h3>
+              <form id="settingsGoalForm" class="settings-form">
+                <div class="field-row-equal">
+                  <label class="field-group">
+                    <span>일일 목표 (시간)</span>
+                    <input type="number" id="setGoalHours" class="input-field" min="0" max="20" required />
+                  </label>
+                  <label class="field-group">
+                    <span>일일 목표 (분)</span>
+                    <input type="number" id="setGoalMinutes" class="input-field" min="0" max="59" step="10" required />
+                  </label>
+                </div>
+                <div class="field-row-equal">
+                  <label class="field-group">
+                    <span>D-Day 이름</span>
+                    <input type="text" id="setDdayTitle" class="input-field" maxlength="24" required />
+                  </label>
+                  <label class="field-group">
+                    <span>D-Day 날짜</span>
+                    <input type="date" id="setDdayDate" class="input-field" required />
+                  </label>
+                </div>
+                <div class="field-row-equal">
+                  <label class="field-group">
+                    <span>뽀모도로 집중 (분)</span>
+                    <input type="number" id="setPomoFocus" class="input-field" min="5" max="180" value="25" required />
+                  </label>
+                  <label class="field-group">
+                    <span>뽀모도로 휴식 (분)</span>
+                    <input type="number" id="setPomoBreak" class="input-field" min="1" max="60" value="5" required />
+                  </label>
+                </div>
+                <button type="submit" class="btn-primary">목표 및 타이머 설정 저장</button>
+              </form>
+            </article>
+
+            <!-- 편의 기능 -->
+            <article class="card">
+              <h3 class="card-title">알림 · 소리 · 단축키</h3>
+              <div class="settings-form">
+                <label class="switch-row">
+                  <div>
+                    <strong>앱 / 폰 푸시 알림</strong>
+                    <p class="card-subtitle">앱을 닫아도 찌르기 · 응원 · 같이 달리기 · 목표 달성 알림</p>
+                  </div>
+                  <input type="checkbox" id="setNotifyToggle" />
+                </label>
+                <label class="switch-row">
+                  <div>
+                    <strong>효과음 켜기</strong>
+                    <p class="card-subtitle">기본 꺼짐 (독서실 무음 모드) · 켜면 찌르기/완주 효과음 재생</p>
+                  </div>
+                  <input type="checkbox" id="setSoundToggle" />
+                </label>
+                <label class="switch-row">
+                  <div>
+                    <strong>화면 꺼짐 방지 (Wake Lock)</strong>
+                    <p class="card-subtitle">타이머 작동 중 화면 절전을 자동으로 막아줍니다</p>
+                  </div>
+                  <input type="checkbox" id="setWakeLockToggle" checked />
+                </label>
+                <div class="shortcut-list-box">
+                  <div class="shortcut-item"><kbd>Space</kbd><span>타이머 시작 / 일시정지</span></div>
+                  <div class="shortcut-item"><kbd>B</kbd><span>공부 / 휴식 전환</span></div>
+                  <div class="shortcut-item"><kbd>F</kbd><span>집중 화면 전환</span></div>
+                  <div class="shortcut-item"><kbd>Ctrl+K</kbd><span>빠른 명령 팔레트</span></div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- 모바일 하단 고정 5탭 바 -->
+    <nav class="mobile-bottom-nav" aria-label="모바일 메뉴">
+      <button type="button" class="mobile-nav-btn active" data-nav="timer">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg>
+        <span>타이머</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-nav="rooms">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>스터디룸</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-nav="everyone">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <span>전체 현황</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-nav="stats">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        <span>통계</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-nav="settings">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+        <span>설정</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 모달: 과목 수정 -->
+  <dialog id="editSubjectModal" class="app-modal">
+    <form method="dialog" class="modal-card" id="editSubjectForm">
+      <header class="modal-header">
+        <h3>과목 수정</h3>
+        <button type="button" class="modal-close" data-close-modal="editSubjectModal">✕</button>
+      </header>
+      <div class="modal-body">
+        <div class="inline-form-row">
+          <input type="text" id="editSubjectName" class="input-field" placeholder="과목 이름" maxlength="20" required />
+          <input type="text" id="editSubjectEmoji" class="input-field input-emoji" value="📚" maxlength="4" />
+        </div>
+        <div class="field-group">
+          <span>과목 색상</span>
+          <div class="color-swatches" id="editSubjectColorPicker">
+            <button type="button" class="color-dot" data-color="#ccff00" style="--dot:#ccff00"></button>
+            <button type="button" class="color-dot" data-color="#ff2e93" style="--dot:#ff2e93"></button>
+            <button type="button" class="color-dot" data-color="#ff5500" style="--dot:#ff5500"></button>
+            <button type="button" class="color-dot" data-color="#a855f7" style="--dot:#a855f7"></button>
+            <button type="button" class="color-dot" data-color="#00f5a0" style="--dot:#00f5a0"></button>
+            <button type="button" class="color-dot" data-color="#ffffff" style="--dot:#ffffff"></button>
+          </div>
+        </div>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn-ghost" data-close-modal="editSubjectModal">취소</button>
+        <button type="submit" class="btn-primary">변경 저장</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 모달: 게스트 → 정식 회원 전환 -->
+  <dialog id="upgradeGuestModal" class="app-modal">
+    <form method="dialog" class="modal-card" id="upgradeGuestForm">
+      <header class="modal-header">
+        <h3>정식 회원으로 전환</h3>
+        <button type="button" class="modal-close" data-close-modal="upgradeGuestModal">✕</button>
+      </header>
+      <div class="modal-body">
+        <p class="modal-helper">지금까지의 공부 시간, 과목, 참여 중인 방을 그대로 유지한 채 계정을 만듭니다.</p>
+        <div id="upgradeGuestError" class="auth-error hidden"></div>
+        <label class="field-group">
+          <span>사용할 아이디 (영문/숫자 2자+)</span>
+          <input type="text" id="upgradeUsername" class="input-field" placeholder="studyer01" maxlength="24" required />
+        </label>
+        <label class="field-group">
+          <span>비밀번호 (4자+)</span>
+          <div class="password-input-wrap">
+            <input type="password" id="upgradePassword" class="input-field" placeholder="4자 이상" minlength="4" required />
+            <button type="button" class="pw-toggle-btn" data-toggle-pw="upgradePassword" aria-label="비밀번호 보기">보기</button>
+          </div>
+        </label>
+        <label class="field-group">
+          <span>닉네임</span>
+          <input type="text" id="upgradeName" class="input-field" maxlength="16" required />
+        </label>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn-ghost" data-close-modal="upgradeGuestModal">취소</button>
+        <button type="submit" class="btn-primary">회원 전환 완료</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 모달: 나만의 공부방 만들기 -->
+  <dialog id="createRoomModal" class="app-modal">
+    <form method="dialog" class="modal-card" id="createRoomForm">
+      <header class="modal-header">
+        <h3>새 공부방 만들기</h3>
+        <button type="button" class="modal-close" data-close-modal="createRoomModal">✕</button>
+      </header>
+      <div class="modal-body">
+        <label class="field-group">
+          <span>공부방 이름</span>
+          <input type="text" id="createRoomName" class="input-field" placeholder="예: 새벽 코테 뽀개기, 수능 1등급방" maxlength="30" required />
+        </label>
+        <div class="field-row-equal">
+          <label class="field-group">
+            <span>카테고리</span>
+            <select id="createRoomCategory" class="select-field">
+              <option value="수능/고등">수능/고등</option>
+              <option value="대학생/전공">대학생/전공</option>
+              <option value="개발/코딩" selected>개발/코딩</option>
+              <option value="공무원/고시">공무원/고시</option>
+              <option value="자격증/어학">자격증/어학</option>
+              <option value="취업/이직">취업/이직</option>
+              <option value="자율 학습">자율 학습</option>
+            </select>
+          </label>
+          <label class="field-group">
+            <span>최대 인원</span>
+            <input type="number" id="createRoomMax" class="input-field" min="2" max="30" value="15" required />
+          </label>
+        </div>
+        <label class="field-group">
+          <span>비밀번호 (비워두면 공개방)</span>
+          <input type="password" id="createRoomPassword" class="input-field" placeholder="비밀번호 설정 시 비번방" maxlength="20" />
+        </label>
+        <div class="field-row-equal">
+          <label class="field-group">
+            <span>방 공동 목표 (시간)</span>
+            <input type="number" id="createRoomGoalHours" class="input-field" min="1" max="200" value="10" required />
+          </label>
+          <label class="field-group">
+            <span>방 코드 (선택)</span>
+            <input type="text" id="createRoomCode" class="input-field" placeholder="자동 생성" maxlength="18" />
+          </label>
+        </div>
+        <label class="field-group">
+          <span>방 소개 한줄 (선택)</span>
+          <input type="text" id="createRoomDesc" class="input-field" placeholder="예: 타이머 켜고 같이 집중하는 방" maxlength="60" />
+        </label>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn-ghost" data-close-modal="createRoomModal">취소</button>
+        <button type="submit" class="btn-primary">만들고 입장</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 모달: 비번방 참가 비밀번호 입력 -->
+  <dialog id="roomPasswordModal" class="app-modal">
+    <form method="dialog" class="modal-card" id="roomPasswordForm">
+      <header class="modal-header">
+        <h3>비밀번호 입력</h3>
+        <button type="button" class="modal-close" data-close-modal="roomPasswordModal">✕</button>
+      </header>
+      <div class="modal-body">
+        <p class="modal-helper"><strong id="pwModalRoomName" style="color:var(--accent-text)">스터디방</strong>에 참가하려면 비밀번호를 입력하세요.</p>
+        <div id="pwModalError" class="auth-error hidden"></div>
+        <label class="field-group">
+          <span>방 비밀번호</span>
+          <input type="password" id="joinRoomPasswordInput" class="input-field" placeholder="비밀번호 입력" required />
+        </label>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn-ghost" data-close-modal="roomPasswordModal">취소</button>
+        <button type="submit" class="btn-primary">입장하기</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 모달: 방 협동 목표 수정 -->
+  <dialog id="coopGoalModal" class="app-modal">
+    <form method="dialog" class="modal-card" id="coopGoalForm">
+      <header class="modal-header">
+        <h3>방 공동 목표</h3>
+        <button type="button" class="modal-close" data-close-modal="coopGoalModal">✕</button>
+      </header>
+      <div class="modal-body">
+        <label class="field-group">
+          <span>공동 목표 시간 (시간)</span>
+          <input type="number" id="coopGoalHoursInput" class="input-field" min="1" max="200" value="10" required />
+        </label>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn-ghost" data-close-modal="coopGoalModal">취소</button>
+        <button type="submit" class="btn-primary">적용</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 모달: 수동 공부 기록 추가 -->
+  <dialog id="manualModal" class="app-modal">
+    <form method="dialog" class="modal-card" id="manualForm">
+      <header class="modal-header">
+        <h3>공부 기록 수동 추가</h3>
+        <button type="button" class="modal-close" data-close-modal="manualModal">✕</button>
+      </header>
+      <div class="modal-body">
+        <label class="field-group">
+          <span>공부한 과목</span>
+          <select id="manualSubjectSelect" class="select-field"></select>
+        </label>
+        <div class="field-row-equal">
+          <label class="field-group">
+            <span>시작 시각</span>
+            <input type="time" id="manualStartTime" class="input-field" required />
+          </label>
+          <label class="field-group">
+            <span>공부 시간 (분)</span>
+            <input type="number" id="manualDurationMinutes" class="input-field" min="1" max="600" value="30" required />
+          </label>
+        </div>
+        <label class="field-group">
+          <span>메모 (선택)</span>
+          <input type="text" id="manualMemoInput" class="input-field" placeholder="예: 모의고사 풀이" maxlength="50" />
+        </label>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn-ghost" data-close-modal="manualModal">취소</button>
+        <button type="submit" class="btn-primary">기록 추가</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 모달: Ctrl+K 커맨드 팔레트 -->
+  <dialog id="commandModal" class="app-modal">
+    <div class="modal-card modal-wide command-card">
+      <div class="command-search-row">
+        <span class="command-icon">⌘</span>
+        <input type="text" id="commandSearchInput" class="command-search-input" placeholder="화면 이동, 타이머, 과목, 테마 검색..." autocomplete="off" />
+        <button type="button" class="btn-ghost-sm" data-close-modal="commandModal">ESC</button>
+      </div>
+      <div class="command-list" id="commandList" role="listbox"></div>
+    </div>
+  </dialog>
+
+  <!-- 모달: 방 코드로 바로 입장 -->
+  <dialog id="joinByCodeModal" class="app-modal">
+    <form method="dialog" class="modal-card" id="joinByCodeForm">
+      <header class="modal-header">
+        <h3>방 코드로 입장</h3>
+        <button type="button" class="modal-close" data-close-modal="joinByCodeModal">✕</button>
+      </header>
+      <div class="modal-body">
+        <div id="joinCodeError" class="auth-error hidden"></div>
+        <label class="field-group">
+          <span>스터디방 코드</span>
+          <input type="text" id="joinCodeRoomId" class="input-field" placeholder="예: ROOM-13B9" required />
+        </label>
+        <label class="field-group">
+          <span>비밀번호 (공개방이면 비워두세요)</span>
+          <input type="password" id="joinCodePassword" class="input-field" placeholder="비번방일 경우 입력" />
+        </label>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn-ghost" data-close-modal="joinByCodeModal">취소</button>
+        <button type="submit" class="btn-primary">입장하기</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 모달: 알림함 -->
+  <dialog id="notifModal" class="app-modal">
+    <div class="modal-card">
+      <header class="modal-header">
+        <h3>🔔 스터디 알림함</h3>
+        <button type="button" class="modal-close" data-close-modal="notifModal">✕</button>
+      </header>
+      <div class="modal-body">
+        <div class="notif-toolbar">
+          <button type="button" class="btn-primary-xs" id="notifEnablePushBtn">📲 폰 앱 알림 켜기</button>
+          <button type="button" class="btn-ghost-sm" id="notifMarkAllReadBtn">모두 읽음</button>
+        </div>
+        <div class="notif-list" id="notifModalList"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 모달: 세션 기록 수정 -->
+  <dialog id="editSessionModal" class="app-modal">
+    <form method="dialog" class="modal-card" id="editSessionForm">
+      <header class="modal-header">
+        <h3>공부 기록 수정</h3>
+        <button type="button" class="modal-close" data-close-modal="editSessionModal">✕</button>
+      </header>
+      <div class="modal-body">
+        <label class="field-group">
+          <span>과목</span>
+          <select id="editSessionSubject" class="select-field"></select>
+        </label>
+        <label class="field-group">
+          <span>공부 시간 (분)</span>
+          <input type="number" id="editSessionMinutes" class="input-field" min="1" max="1440" required />
+        </label>
+        <div class="quick-min-row">
+          <button type="button" class="btn-ghost-sm" data-adjust-min="-15">-15분</button>
+          <button type="button" class="btn-ghost-sm" data-adjust-min="-5">-5분</button>
+          <button type="button" class="btn-ghost-sm" data-adjust-min="5">+5분</button>
+          <button type="button" class="btn-ghost-sm" data-adjust-min="15">+15분</button>
+        </div>
+        <label class="field-group">
+          <span>메모</span>
+          <input type="text" id="editSessionMemo" class="input-field" placeholder="학습 내용 (선택)" maxlength="60" />
+        </label>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn-ghost" data-close-modal="editSessionModal">취소</button>
+        <button type="submit" class="btn-primary">저장</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div id="pwaBar" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9999;max-width:460px;margin:0 auto;background:#ccff00;color:#09090b;border-radius:16px;padding:12px 14px;box-shadow:0 8px 32px rgba(0,0,0,.55);align-items:center;gap:10px;font-family:system-ui,sans-serif">
+    <span style="font-size:22px">📲</span>
+    <div style="flex:1;min-width:0">
+      <div id="pwaTitle" style="font-weight:800;font-size:14px">앱으로 설치하기</div>
+      <div id="pwaDesc" style="font-size:12px;opacity:.75;margin-top:2px;line-height:1.35"></div>
+    </div>
+    <button id="pwaInstallBtn" type="button" style="background:#09090b;color:#ccff00;border:0;border-radius:10px;padding:10px 14px;font-weight:800;font-size:14px;white-space:nowrap">설치</button>
+    <button id="pwaCloseBtn" type="button" aria-label="닫기" style="background:transparent;border:0;color:#09090b;font-size:20px;line-height:1;padding:4px">×</button>
+  </div>
+  <script>
+    (function () {
+      var bar = document.getElementById('pwaBar');
+      var btn = document.getElementById('pwaInstallBtn');
+      var title = document.getElementById('pwaTitle');
+      var desc = document.getElementById('pwaDesc');
+      var ua = navigator.userAgent;
+      var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+      }
+      var FLAG = 'studymate-pwa-installed';
+      if (standalone) { try { localStorage.setItem(FLAG, '1'); } catch (e) {} return; }
+      var DISMISS_KEY = 'studymate-pwa-dismiss-until';
+      var closed = false;
+      try { closed = Number(localStorage.getItem(DISMISS_KEY) || 0) > Date.now(); } catch (e) {}
+      document.getElementById('pwaCloseBtn').addEventListener('click', function () {
+        bar.style.display = 'none';
+        try { localStorage.setItem(DISMISS_KEY, String(Date.now() + 7 * 86400 * 1000)); } catch (e) {}
+      });
+      var alreadyInstalled = false;
+      window.__pwaMarkInstalled = function () {
+        alreadyInstalled = true;
+        try { localStorage.setItem(FLAG, '1'); } catch (e) {}
+        bar.style.display = 'none';
+      };
+      function show(t, d, label, onClick) {
+        if (closed || alreadyInstalled) return;
+        title.textContent = t; desc.textContent = d;
+        btn.textContent = label || ''; btn.style.display = label ? '' : 'none';
+        btn.onclick = onClick || null;
+        bar.style.display = 'flex';
+      }
+      var installedFlag = false;
+      try { installedFlag = localStorage.getItem(FLAG) === '1'; } catch (e) {}
+      var isAndroid = /android/i.test(ua);
+      var isIos = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var earlyPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); earlyPrompt = e; if (typeof onPrompt === 'function') onPrompt(); });
+      var onPrompt = null;
+      function hideIfInstalled() {
+        if (navigator.getInstalledRelatedApps) {
+          return navigator.getInstalledRelatedApps().then(function (apps) {
+            var has = apps && apps.length > 0;
+            alreadyInstalled = has;
+            try { if (has) localStorage.setItem(FLAG, '1'); else localStorage.removeItem(FLAG); } catch (e) {}
+            if (has) bar.style.display = 'none';
+          }).catch(function () { alreadyInstalled = installedFlag; });
+        }
+        alreadyInstalled = installedFlag;
+        return Promise.resolve();
+      }
+      function start() {
+      var inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps/i.test(ua);
+      var href = location.href;
+
+      // 1) 카카오톡 등 인앱 브라우저: 설치 불가 → 원탭으로 외부 브라우저 열기
+      if (inApp) {
+        if (isAndroid) {
+          show('Chrome에서 열면 바로 설치돼요', '지금 화면은 앱 설치를 지원하지 않아요.', 'Chrome으로 열기', function () {
+            var u = location.host + location.pathname + location.search;
+            location.href = 'intent://' + u + '#Intent;scheme=' + location.protocol.replace(':', '') + ';package=com.android.chrome;end';
+          });
+        } else if (/KAKAOTALK/i.test(ua)) {
+          show('Safari에서 열면 설치할 수 있어요', '지금 화면은 앱 설치를 지원하지 않아요.', 'Safari로 열기', function () {
+            location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(href);
+          });
+        } else {
+          show('기본 브라우저에서 열어주세요', '우측 상단 메뉴의 "다른 브라우저로 열기"를 눌러주세요.');
+        }
+        return;
+      }
+
+      // 2) 아이폰/아이패드 Safari: 시스템 제한으로 자동 설치 불가 → 3단계 안내
+      if (isIos) {
+        show('홈 화면에 추가하면 앱이 돼요', '하단 공유 버튼 □↑ → "홈 화면에 추가" → "추가"');
+        return;
+      }
+
+      // 3) 안드로이드/PC Chrome·Edge: 설치 가능 이벤트가 오면 원탭 설치 (삭제 후 재접속하면 다시 뜸)
+      var deferred = null;
+      function showInstall() {
+        deferred = earlyPrompt;
+        if (!deferred) return;
+        show('앱으로 설치하기', '홈 화면에서 바로 실행, 주소창 없이 전체화면', '설치', function () {
+          if (!deferred) return;
+          deferred.prompt();
+          deferred.userChoice.finally(function () { deferred = null; earlyPrompt = null; bar.style.display = 'none'; });
+        });
+      }
+      onPrompt = showInstall;
+      showInstall();
+      window.addEventListener('appinstalled', function () { alreadyInstalled = true; try { localStorage.setItem(FLAG, '1'); } catch (e) {} bar.style.display = 'none'; deferred = null; });
+      // 이벤트가 안 오는 브라우저(삼성 인터넷 등)를 위한 안내
+      setTimeout(function () {
+        if (!deferred && bar.style.display === 'none' && isAndroid) show('앱으로 설치하기', '브라우저 메뉴(⋮ 또는 ≡) → "앱 설치" 또는 "홈 화면에 추가"');
+      }, 4000);
+      }
+      alreadyInstalled = installedFlag;
+      hideIfInstalled().then(start);
+    })();
+  </script>
+  <script src="app.js?v=20261212-8"></script>
+</body>
+</html>
