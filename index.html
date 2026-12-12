@@ -866,6 +866,26 @@
               </div>
             </article>
 
+            <!-- 앱 바로가기 설치 카드 -->
+            <article class="card" id="settingsPwaCard">
+              <div class="card-header" style="margin-bottom:8px;">
+                <div>
+                  <h3 class="card-title">📲 앱 바로가기 설치</h3>
+                  <p class="card-subtitle" id="settingsPwaStatus">설치 상태 확인 중...</p>
+                </div>
+              </div>
+              <div class="settings-form">
+                <button type="button" class="btn-primary btn-full" id="settingsPwaInstallBtn">📲 앱 바로가기 설치하기</button>
+                <div class="inline-form-row">
+                  <button type="button" class="btn-ghost btn-full" id="settingsOpenChromeBtn">🌐 Chrome으로 열기</button>
+                  <button type="button" class="btn-ghost btn-full" id="settingsCopyAppUrlBtn">🔗 주소 복사</button>
+                </div>
+                <p class="card-subtitle" id="settingsPwaGuide" style="margin:0;line-height:1.45;">
+                  카톡·인앱 브라우저나 재설치 시 <strong>Chrome으로 열기</strong>를 누른 뒤, 위 설치 버튼 또는 우측 상단 메뉴(⋮) → <strong>앱 설치 / 홈 화면에 추가</strong>를 눌러주세요.
+                </p>
+              </div>
+            </article>
+
             <!-- 프로필 카드 -->
             <article class="card">
               <h3 class="card-title">내 프로필</h3>
@@ -1399,102 +1419,194 @@
       var btn = document.getElementById('pwaInstallBtn');
       var title = document.getElementById('pwaTitle');
       var desc = document.getElementById('pwaDesc');
-      var ua = navigator.userAgent;
+      var ua = navigator.userAgent || '';
       var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
       }
+
       var FLAG = 'studymate-pwa-installed';
-      if (standalone) { try { localStorage.setItem(FLAG, '1'); } catch (e) {} return; }
       var DISMISS_KEY = 'studymate-pwa-dismiss-until';
+      var isAndroid = /android/i.test(ua);
+      var isIos = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var inApp = /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp/i.test(ua);
+      var isChrome = /Chrome\/|CriOS\//i.test(ua) && !/Edg\/|EdgA\/|OPR\/|SamsungBrowser\//i.test(ua);
+
+      var earlyPrompt = null;
+      var installedNow = Boolean(standalone);
       var closed = false;
       try { closed = Number(localStorage.getItem(DISMISS_KEY) || 0) > Date.now(); } catch (e) {}
-      document.getElementById('pwaCloseBtn').addEventListener('click', function () {
-        bar.style.display = 'none';
-        try { localStorage.setItem(DISMISS_KEY, String(Date.now() + 7 * 86400 * 1000)); } catch (e) {}
-      });
-      var alreadyInstalled = false;
-      window.__pwaMarkInstalled = function () {
-        alreadyInstalled = true;
-        try { localStorage.setItem(FLAG, '1'); } catch (e) {}
-        bar.style.display = 'none';
-      };
-      function show(t, d, label, onClick) {
-        if (closed || alreadyInstalled) return;
-        title.textContent = t; desc.textContent = d;
-        btn.textContent = label || ''; btn.style.display = label ? '' : 'none';
+
+      var listeners = [];
+      function notify() {
+        listeners.forEach(function (fn) { try { fn(); } catch (_) {} });
+      }
+
+      function openInChrome() {
+        var href = location.href;
+        if (isAndroid) {
+          var target = location.host + location.pathname + location.search;
+          location.href = 'intent://' + target + '#Intent;scheme=' + location.protocol.replace(':', '') + ';package=com.android.chrome;end';
+          return { opened: 'android-chrome' };
+        }
+        if (isIos && /KAKAOTALK/i.test(ua)) {
+          location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(href);
+          return { opened: 'ios-external' };
+        }
+        return { opened: 'manual' };
+      }
+
+      function show(t, d, label, onClick, forceShow) {
+        if (installedNow || (!forceShow && closed)) return;
+        title.textContent = t;
+        desc.textContent = d;
+        btn.textContent = label || '';
+        btn.style.display = label ? '' : 'none';
         btn.onclick = onClick || null;
         bar.style.display = 'flex';
       }
-      var installedFlag = false;
-      try { installedFlag = localStorage.getItem(FLAG) === '1'; } catch (e) {}
-      var isAndroid = /android/i.test(ua);
-      var isIos = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      var earlyPrompt = null;
-      window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); earlyPrompt = e; if (typeof onPrompt === 'function') onPrompt(); });
-      var onPrompt = null;
-      function hideIfInstalled() {
-        if (navigator.getInstalledRelatedApps) {
-          return navigator.getInstalledRelatedApps().then(function (apps) {
-            var has = apps && apps.length > 0;
-            alreadyInstalled = has;
-            try { if (has) localStorage.setItem(FLAG, '1'); else localStorage.removeItem(FLAG); } catch (e) {}
-            if (has) bar.style.display = 'none';
-          }).catch(function () { alreadyInstalled = installedFlag; });
-        }
-        alreadyInstalled = installedFlag;
-        return Promise.resolve();
-      }
-      function start() {
-      var inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps/i.test(ua);
-      var href = location.href;
 
-      // 1) 카카오톡 등 인앱 브라우저: 설치 불가 → 원탭으로 외부 브라우저 열기
-      if (inApp) {
-        if (isAndroid) {
-          show('Chrome에서 열면 바로 설치돼요', '지금 화면은 앱 설치를 지원하지 않아요.', 'Chrome으로 열기', function () {
-            var u = location.host + location.pathname + location.search;
-            location.href = 'intent://' + u + '#Intent;scheme=' + location.protocol.replace(':', '') + ';package=com.android.chrome;end';
-          });
-        } else if (/KAKAOTALK/i.test(ua)) {
-          show('Safari에서 열면 설치할 수 있어요', '지금 화면은 앱 설치를 지원하지 않아요.', 'Safari로 열기', function () {
-            location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(href);
-          });
-        } else {
-          show('기본 브라우저에서 열어주세요', '우측 상단 메뉴의 "다른 브라우저로 열기"를 눌러주세요.');
-        }
+      document.getElementById('pwaCloseBtn').addEventListener('click', function () {
+        bar.style.display = 'none';
+        closed = true;
+        try { localStorage.setItem(DISMISS_KEY, String(Date.now() + 7 * 86400 * 1000)); } catch (e) {}
+      });
+
+      window.__pwaMarkInstalled = function () {
+        installedNow = true;
+        try { localStorage.setItem(FLAG, '1'); } catch (e) {}
+        bar.style.display = 'none';
+        notify();
+      };
+
+      window.__pwaHelper = {
+        getState: function () {
+          return {
+            isStandalone: Boolean(standalone),
+            installed: Boolean(installedNow),
+            canPrompt: Boolean(earlyPrompt),
+            inApp: Boolean(inApp),
+            isAndroid: Boolean(isAndroid),
+            isIos: Boolean(isIos),
+            isChrome: Boolean(isChrome),
+          };
+        },
+        onChange: function (fn) {
+          if (typeof fn === 'function') listeners.push(fn);
+        },
+        openInChrome: openInChrome,
+        triggerInstall: async function () {
+          if (standalone || installedNow) {
+            return { status: 'already-installed' };
+          }
+          if (inApp) {
+            if (isAndroid) {
+              openInChrome();
+              return { status: 'opened-chrome' };
+            }
+            if (isIos && /KAKAOTALK/i.test(ua)) {
+              openInChrome();
+              return { status: 'opened-safari' };
+            }
+            return { status: 'inapp-manual' };
+          }
+          if (earlyPrompt) {
+            var promptEv = earlyPrompt;
+            earlyPrompt = null;
+            promptEv.prompt();
+            var choice = await promptEv.userChoice.catch(function () { return null; });
+            if (choice && choice.outcome === 'accepted') {
+              installedNow = true;
+              try { localStorage.setItem(FLAG, '1'); } catch (e) {}
+              bar.style.display = 'none';
+              notify();
+              return { status: 'accepted' };
+            }
+            notify();
+            return { status: 'dismissed' };
+          }
+          if (isIos) {
+            return { status: 'ios-manual' };
+          }
+          return { status: isAndroid && !isChrome ? 'need-chrome' : 'browser-menu' };
+        },
+      };
+
+      if (standalone) {
+        try { localStorage.setItem(FLAG, '1'); } catch (e) {}
         return;
       }
 
-      // 2) 아이폰/아이패드 Safari: 시스템 제한으로 자동 설치 불가 → 3단계 안내
-      if (isIos) {
-        show('홈 화면에 추가하면 앱이 돼요', '하단 공유 버튼 □↑ → "홈 화면에 추가" → "추가"');
-        return;
-      }
-
-      // 3) 안드로이드/PC Chrome·Edge: 설치 가능 이벤트가 오면 원탭 설치 (삭제 후 재접속하면 다시 뜸)
-      var deferred = null;
-      function showInstall() {
-        deferred = earlyPrompt;
-        if (!deferred) return;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        earlyPrompt = e;
+        installedNow = false;
+        try { localStorage.removeItem(FLAG); } catch (err) {}
         show('앱으로 설치하기', '홈 화면에서 바로 실행, 주소창 없이 전체화면', '설치', function () {
-          if (!deferred) return;
-          deferred.prompt();
-          deferred.userChoice.finally(function () { deferred = null; earlyPrompt = null; bar.style.display = 'none'; });
+          window.__pwaHelper.triggerInstall();
+        });
+        notify();
+      });
+
+      window.addEventListener('appinstalled', function () {
+        installedNow = true;
+        earlyPrompt = null;
+        try { localStorage.setItem(FLAG, '1'); } catch (e) {}
+        bar.style.display = 'none';
+        notify();
+      });
+
+      function checkInstalledAndStart() {
+        var checkPromise = navigator.getInstalledRelatedApps
+          ? navigator.getInstalledRelatedApps().then(function (apps) {
+              var has = Boolean(apps && apps.length > 0);
+              installedNow = has;
+              try { if (has) localStorage.setItem(FLAG, '1'); else localStorage.removeItem(FLAG); } catch (e) {}
+              if (has) bar.style.display = 'none';
+            }).catch(function () { installedNow = false; })
+          : Promise.resolve().then(function () { installedNow = false; });
+
+        checkPromise.then(function () {
+          notify();
+          if (installedNow) return;
+
+          if (inApp) {
+            if (isAndroid) {
+              show('Chrome에서 열면 바로 설치돼요', '지금 화면에서는 앱 설치가 막혀 있어요. Chrome으로 열어주세요.', 'Chrome으로 열기', openInChrome);
+            } else if (/KAKAOTALK/i.test(ua)) {
+              show('Safari에서 열면 설치할 수 있어요', '지금 화면에서는 앱 설치가 막혀 있어요.', 'Safari로 열기', openInChrome);
+            } else {
+              show('기본 브라우저에서 열어주세요', '우측 상단 메뉴의 "다른 브라우저로 열기"를 눌러주세요.');
+            }
+            return;
+          }
+
+          if (isIos) {
+            show('홈 화면에 추가하면 앱이 돼요', '하단 공유 버튼 □↑ → "홈 화면에 추가" → "추가"');
+            return;
+          }
+
+          if (earlyPrompt) {
+            show('앱으로 설치하기', '홈 화면에서 바로 실행, 주소창 없이 전체화면', '설치', function () {
+              window.__pwaHelper.triggerInstall();
+            });
+          } else if (isAndroid) {
+            setTimeout(function () {
+              if (!earlyPrompt && !installedNow && bar.style.display === 'none') {
+                if (!isChrome) {
+                  show('Chrome에서 앱으로 설치하기', 'Chrome 브라우저로 열면 앱 설치가 더 확실해요.', 'Chrome으로 열기', openInChrome);
+                } else {
+                  show('앱으로 설치하기', '우측 상단 ⋮ 메뉴 → "앱 설치" 또는 설정 → 앱 바로가기 설치하기');
+                }
+              }
+            }, 3000);
+          }
         });
       }
-      onPrompt = showInstall;
-      showInstall();
-      window.addEventListener('appinstalled', function () { alreadyInstalled = true; try { localStorage.setItem(FLAG, '1'); } catch (e) {} bar.style.display = 'none'; deferred = null; });
-      // 이벤트가 안 오는 브라우저(삼성 인터넷 등)를 위한 안내
-      setTimeout(function () {
-        if (!deferred && bar.style.display === 'none' && isAndroid) show('앱으로 설치하기', '브라우저 메뉴(⋮ 또는 ≡) → "앱 설치" 또는 "홈 화면에 추가"');
-      }, 4000);
-      }
-      alreadyInstalled = installedFlag;
-      hideIfInstalled().then(start);
+
+      checkInstalledAndStart();
     })();
   </script>
-  <script src="app.js?v=20261212-10"></script>
+  <script src="app.js?v=20261212-11"></script>
 </body>
 </html>

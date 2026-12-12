@@ -833,6 +833,12 @@
     curPasswordInput: document.getElementById('curPasswordInput'),
     newPasswordInput: document.getElementById('newPasswordInput'),
     settingsLogoutBtn: document.getElementById('settingsLogoutBtn'),
+    settingsPwaCard: document.getElementById('settingsPwaCard'),
+    settingsPwaStatus: document.getElementById('settingsPwaStatus'),
+    settingsPwaInstallBtn: document.getElementById('settingsPwaInstallBtn'),
+    settingsOpenChromeBtn: document.getElementById('settingsOpenChromeBtn'),
+    settingsCopyAppUrlBtn: document.getElementById('settingsCopyAppUrlBtn'),
+    settingsPwaGuide: document.getElementById('settingsPwaGuide'),
     settingsProfileForm: document.getElementById('settingsProfileForm'),
     setProfileName: document.getElementById('setProfileName'),
     setProfileAvatar: document.getElementById('setProfileAvatar'),
@@ -3597,6 +3603,46 @@
     el.setNotifyToggle.checked = Boolean(state.notificationsEnabled);
     if (el.setSoundToggle) el.setSoundToggle.checked = state.soundEffectsEnabled === true;
     el.setWakeLockToggle.checked = state.wakeLockEnabled !== false;
+    renderPwaSettingsCard();
+  }
+
+  function renderPwaSettingsCard() {
+    if (!el.settingsPwaCard || !el.settingsPwaInstallBtn || !el.settingsPwaStatus) return;
+    const st = typeof window.__pwaHelper?.getState === 'function' ? window.__pwaHelper.getState() : null;
+    if (!st) return;
+
+    if (st.isStandalone || st.installed) {
+      el.settingsPwaStatus.textContent = st.isStandalone
+        ? '✅ 현재 설치된 앱으로 실행 중입니다.'
+        : '✅ 이 기기에 앱이 설치되어 있습니다.';
+      el.settingsPwaInstallBtn.textContent = '✅ 이미 앱으로 설치됨';
+      el.settingsPwaInstallBtn.disabled = true;
+      if (el.settingsOpenChromeBtn) el.settingsOpenChromeBtn.classList.add('hidden');
+      return;
+    }
+
+    el.settingsPwaInstallBtn.disabled = false;
+    if (el.settingsOpenChromeBtn) {
+      el.settingsOpenChromeBtn.classList.remove('hidden');
+      el.settingsOpenChromeBtn.textContent = st.isIos ? '🧭 Safari로 열기 / 복사' : '🌐 Chrome으로 열기';
+    }
+
+    if (st.inApp) {
+      el.settingsPwaStatus.textContent = '⚠️ 인앱 브라우저(카톡 등)에서는 설치가 제한됩니다. Chrome/Safari로 열어주세요.';
+      el.settingsPwaInstallBtn.textContent = st.isAndroid ? '🌐 Chrome으로 열어 설치하기' : '🧭 외부 브라우저로 열기';
+    } else if (st.canPrompt) {
+      el.settingsPwaStatus.textContent = '📲 지금 바로 홈 화면 앱 바로가기를 설치할 수 있어요!';
+      el.settingsPwaInstallBtn.textContent = '📲 앱 바로가기 설치하기';
+    } else if (st.isIos) {
+      el.settingsPwaStatus.textContent = '📱 Safari 공유(□↑) → "홈 화면에 추가"로 설치할 수 있습니다.';
+      el.settingsPwaInstallBtn.textContent = '📲 아이폰 앱 설치 방법 보기';
+    } else if (st.isAndroid && !st.isChrome) {
+      el.settingsPwaStatus.textContent = '🌐 Chrome으로 접속하면 원탭 설치가 가장 잘 동작합니다.';
+      el.settingsPwaInstallBtn.textContent = '🌐 Chrome으로 열기';
+    } else {
+      el.settingsPwaStatus.textContent = '브라우저 메뉴(⋮) → "앱 설치 / 홈 화면에 추가" 또는 아래 Chrome 버튼을 이용하세요.';
+      el.settingsPwaInstallBtn.textContent = '📲 앱 바로가기 설치 안내';
+    }
   }
 
   function renderAll() {
@@ -3655,16 +3701,17 @@
     el.authScreen.classList.add('hidden');
     el.appShell.classList.remove('hidden');
 
-    // 앱 설치 안내 배너 제어: 앱으로 실행 중이면 계정에 기록, 기록된 계정이면 배너 숨김
+    // 앱 설치 안내 배너 제어: 실제 앱(standalone)으로 실행 중일 때만 설치 완료로 숨김 (재설치 가능하도록 계정 플래그로 숨기지 않음)
     try {
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
       if (isStandalone && !userObj.pwaInstalled) {
         apiRequest('/api/me/pwa', { method: 'POST', body: JSON.stringify({ installed: true }) }).catch(() => {});
       }
-      if ((isStandalone || userObj.pwaInstalled) && typeof window.__pwaMarkInstalled === 'function') {
+      if (isStandalone && typeof window.__pwaMarkInstalled === 'function') {
         window.__pwaMarkInstalled();
       }
     } catch (_) {}
+    renderPwaSettingsCard();
 
     renderAll();
     connectSseStream();
@@ -4733,6 +4780,55 @@
     });
 
     // [VIEW 5] 설정 이벤트
+    if (window.__pwaHelper && typeof window.__pwaHelper.onChange === 'function') {
+      window.__pwaHelper.onChange(renderPwaSettingsCard);
+    }
+
+    if (el.settingsPwaInstallBtn) {
+      el.settingsPwaInstallBtn.addEventListener('click', async () => {
+        if (!window.__pwaHelper) return;
+        const res = await window.__pwaHelper.triggerInstall();
+        if (res.status === 'already-installed') {
+          showToast('✅ 이미 앱으로 설치되어 실행 중입니다.');
+        } else if (res.status === 'accepted') {
+          showToast('🎉 홈 화면에 STUDYMATE 앱이 설치되었습니다!');
+        } else if (res.status === 'dismissed') {
+          showToast('설치를 취소했습니다. 브라우저 메뉴(⋮) → 앱 설치에서도 다시 설치할 수 있어요.');
+        } else if (res.status === 'opened-chrome') {
+          showToast('🌐 Chrome으로 이동합니다. 열린 화면에서 설치를 눌러주세요!');
+        } else if (res.status === 'opened-safari') {
+          showToast('🧭 Safari로 이동합니다. 공유(□↑) → 홈 화면에 추가를 눌러주세요!');
+        } else if (res.status === 'ios-manual') {
+          showToast('📱 하단 Safari 공유 버튼(□↑) → "홈 화면에 추가" → "추가"를 눌러주세요!');
+        } else if (res.status === 'need-chrome') {
+          window.__pwaHelper.openInChrome();
+          showToast('🌐 Chrome으로 열어 설치해 주세요!');
+        } else if (res.status === 'inapp-manual') {
+          showToast('우측 상단 ⋮ 메뉴에서 "다른 브라우저로 열기"를 누른 뒤 설치해 주세요.');
+        } else {
+          showToast('브라우저 우측 상단 메뉴(⋮) → "앱 설치" 또는 "홈 화면에 추가"를 눌러주세요! (재설치 직후엔 수동 메뉴가 필요할 수 있어요)');
+        }
+        renderPwaSettingsCard();
+      });
+    }
+
+    if (el.settingsOpenChromeBtn) {
+      el.settingsOpenChromeBtn.addEventListener('click', async () => {
+        const res = window.__pwaHelper ? window.__pwaHelper.openInChrome() : { opened: 'manual' };
+        if (res.opened === 'manual') {
+          await navigator.clipboard.writeText(window.location.origin).catch(() => {});
+          showToast('📋 주소를 복사했습니다! Chrome 주소창에 붙여넣어 열어주세요.');
+        }
+      });
+    }
+
+    if (el.settingsCopyAppUrlBtn) {
+      el.settingsCopyAppUrlBtn.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(window.location.origin).catch(() => {});
+        showToast('📋 고정 주소를 복사했습니다! Chrome 주소창에 붙여넣어 설치하세요.');
+      });
+    }
+
     document.querySelectorAll('#setAvatarPresets .avatar-pick').forEach((btn) => {
       btn.addEventListener('click', () => { el.setProfileAvatar.value = btn.textContent; });
     });
