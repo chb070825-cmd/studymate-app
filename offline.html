@@ -3,19 +3,75 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>STUDYMATE — 오프라인</title>
+  <title>STUDYMATE — 연결 확인 중</title>
   <style>
-    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#09090b;color:#fafafa;font-family:system-ui,sans-serif;text-align:center;padding:24px}
-    h1{font-size:20px;margin:0 0 8px}
-    p{color:#a1a1aa;margin:0 0 20px;font-size:14px}
-    button{background:#ccff00;color:#09090b;border:0;border-radius:10px;padding:12px 20px;font-weight:700;font-size:15px}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#09090b;color:#fafafa;font-family:-apple-system,BlinkMacSystemFont,'Pretendard',sans-serif;text-align:center;padding:24px}
+    .box{max-width:360px;width:100%;background:#111114;border:1px solid rgba(255,255,255,0.08);border-radius:18px;padding:28px 22px}
+    h1{font-size:20px;margin:0 0 10px}
+    p{color:#a1a1aa;margin:0 0 16px;font-size:14px;line-height:1.55}
+    .hint{font-size:12px;color:#d4d4d8;background:rgba(204,255,0,0.08);border:1px solid rgba(204,255,0,0.28);border-radius:12px;padding:10px 12px;margin:0 0 18px;text-align:left;line-height:1.5}
+    .btns{display:flex;flex-direction:column;gap:8px}
+    button,a.btn{display:block;box-sizing:border-box;width:100%;background:#ccff00;color:#09090b;border:0;border-radius:10px;padding:12px 18px;font-weight:800;font-size:15px;text-decoration:none;cursor:pointer}
+    a.btn-sub{background:#18181b;color:#fafafa;border:1px solid rgba(255,255,255,0.14);font-size:13px;font-weight:700}
   </style>
 </head>
 <body>
-  <div>
-    <h1>인터넷에 연결되어 있지 않아요</h1>
-    <p>연결되면 공부 기록이 바로 동기화됩니다.</p>
-    <button onclick="location.reload()">다시 시도</button>
+  <div class="box">
+    <h1 id="statusTitle">서버에 연결하는 중이에요</h1>
+    <p id="statusDesc">잠시 서버가 응답을 준비하고 있습니다. 3초마다 자동으로 다시 연결을 시도합니다.</p>
+    <div class="hint">
+      📌 예전 임시 주소(<code>trycloudflare.com</code>)로 홈 화면 앱을 설치한 경우 연결이 끊어질 수 있어요.<br />
+      기존 앱을 삭제한 뒤 <strong>고정 주소(studymate-app-5ymu.onrender.com)</strong>로 다시 설치해 주세요.
+    </div>
+    <div class="btns">
+      <button type="button" id="retryBtn">지금 다시 연결</button>
+      <a class="btn btn-sub" href="https://studymate-app-5ymu.onrender.com">고정 주소로 바로 열기</a>
+    </div>
   </div>
+  <script>
+    (function () {
+      var titleEl = document.getElementById('statusTitle');
+      var descEl = document.getElementById('statusDesc');
+      var retryBtn = document.getElementById('retryBtn');
+      var attempts = 0;
+
+      function updateText() {
+        if (!navigator.onLine) {
+          titleEl.textContent = '인터넷에 연결되어 있지 않아요';
+          descEl.textContent = '와이파이 또는 모바일 데이터 연결을 확인해 주세요. 연결되면 자동으로 열립니다.';
+        } else {
+          titleEl.textContent = '서버에 연결하는 중이에요';
+          descEl.textContent = '서버 응답을 기다리는 중입니다. 자동으로 다시 연결합니다... (' + attempts + '회 확인)';
+        }
+      }
+
+      async function probeAndReload() {
+        attempts += 1;
+        updateText();
+        try {
+          var res = await fetch('/api/health', { cache: 'no-store' });
+          if (res.ok) {
+            location.replace('/');
+            return;
+          }
+        } catch (_) {}
+      }
+
+      retryBtn.addEventListener('click', function () {
+        probeAndReload();
+      });
+      window.addEventListener('online', probeAndReload);
+
+      updateText();
+      probeAndReload();
+      var timer = setInterval(function () {
+        if (attempts >= 20) {
+          clearInterval(timer);
+          return;
+        }
+        probeAndReload();
+      }, 3000);
+    })();
+  </script>
 </body>
 </html>

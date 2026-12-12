@@ -1,6 +1,6 @@
-// STUDYMATE 서비스 워커: PWA 설치 + 오프라인 안내 + 백그라운드 앱 푸시 알림.
+// STUDYMATE 서비스 워커: PWA 설치 + 자동 복구 오프라인 안내 + 백그라운드 앱 푸시 알림.
 // 최신 코드/실시간 데이터가 우선이므로 API·SSE·HTML/JS/CSS는 절대 캐시하지 않습니다.
-const CACHE = 'studymate-shell-v2';
+const CACHE = 'studymate-shell-v3';
 const PUSH_META_CACHE = 'studymate-push-meta';
 const OFFLINE_URL = '/offline.html';
 
@@ -16,13 +16,32 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+async function fetchNavigateWithRetry(req) {
+  try {
+    const res = await fetch(req);
+    if (res && res.status !== 502 && res.status !== 503 && res.status !== 504) {
+      return res;
+    }
+  } catch (_) {}
+
+  await new Promise((r) => setTimeout(r, 1200));
+  try {
+    const retryRes = await fetch(req);
+    if (retryRes && retryRes.status !== 502 && retryRes.status !== 503 && retryRes.status !== 504) {
+      return retryRes;
+    }
+  } catch (_) {}
+
+  return caches.match(OFFLINE_URL);
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   if (req.mode === 'navigate') {
-    event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
+    event.respondWith(fetchNavigateWithRetry(req));
   }
 });
 
