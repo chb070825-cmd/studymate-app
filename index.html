@@ -1496,9 +1496,15 @@
         },
         openInChrome: openInChrome,
         triggerInstall: async function () {
-          if (standalone || installedNow) {
+          if (standalone) {
             return { status: 'already-installed' };
           }
+          try {
+            localStorage.removeItem(DISMISS_KEY);
+            localStorage.removeItem(FLAG);
+          } catch (_) {}
+          closed = false;
+          installedNow = false;
           if (inApp) {
             if (isAndroid) {
               openInChrome();
@@ -1556,57 +1562,46 @@
         notify();
       });
 
-      function checkInstalledAndStart() {
-        var checkPromise = navigator.getInstalledRelatedApps
-          ? navigator.getInstalledRelatedApps().then(function (apps) {
-              var has = Boolean(apps && apps.length > 0);
-              installedNow = has;
-              try { if (has) localStorage.setItem(FLAG, '1'); else localStorage.removeItem(FLAG); } catch (e) {}
-              if (has) bar.style.display = 'none';
-            }).catch(function () { installedNow = false; })
-          : Promise.resolve().then(function () { installedNow = false; });
+      // 삭제 직후에도 OS 캐시로 설치됨을 오판하지 않도록 브라우저 탭에서는 항상 설치 가능 상태를 유지합니다.
+      function startInstallBanner() {
+        notify();
 
-        checkPromise.then(function () {
-          notify();
-          if (installedNow) return;
-
-          if (inApp) {
-            if (isAndroid) {
-              show('Chrome에서 열면 바로 설치돼요', '지금 화면에서는 앱 설치가 막혀 있어요. Chrome으로 열어주세요.', 'Chrome으로 열기', openInChrome);
-            } else if (/KAKAOTALK/i.test(ua)) {
-              show('Safari에서 열면 설치할 수 있어요', '지금 화면에서는 앱 설치가 막혀 있어요.', 'Safari로 열기', openInChrome);
-            } else {
-              show('기본 브라우저에서 열어주세요', '우측 상단 메뉴의 "다른 브라우저로 열기"를 눌러주세요.');
-            }
-            return;
+        if (inApp) {
+          if (isAndroid) {
+            show('Chrome에서 열면 바로 설치돼요', '지금 화면에서는 앱 설치가 막혀 있어요. Chrome으로 열어주세요.', 'Chrome으로 열기', openInChrome);
+          } else if (/KAKAOTALK/i.test(ua)) {
+            show('Safari에서 열면 설치할 수 있어요', '지금 화면에서는 앱 설치가 막혀 있어요.', 'Safari로 열기', openInChrome);
+          } else {
+            show('기본 브라우저에서 열어주세요', '우측 상단 메뉴의 "다른 브라우저로 열기"를 눌러주세요.');
           }
+          return;
+        }
 
-          if (isIos) {
-            show('홈 화면에 추가하면 앱이 돼요', '하단 공유 버튼 □↑ → "홈 화면에 추가" → "추가"');
-            return;
-          }
+        if (isIos) {
+          show('홈 화면에 추가하면 앱이 돼요', '하단 공유 버튼 □↑ → "홈 화면에 추가" → "추가"');
+          return;
+        }
 
-          if (earlyPrompt) {
-            show('앱으로 설치하기', '홈 화면에서 바로 실행, 주소창 없이 전체화면', '설치', function () {
-              window.__pwaHelper.triggerInstall();
-            });
-          } else if (isAndroid) {
-            setTimeout(function () {
-              if (!earlyPrompt && !installedNow && bar.style.display === 'none') {
-                if (!isChrome) {
-                  show('Chrome에서 앱으로 설치하기', 'Chrome 브라우저로 열면 앱 설치가 더 확실해요.', 'Chrome으로 열기', openInChrome);
-                } else {
-                  show('앱으로 설치하기', '우측 상단 ⋮ 메뉴 → "앱 설치" 또는 설정 → 앱 바로가기 설치하기');
-                }
+        if (earlyPrompt) {
+          show('앱으로 설치하기', '홈 화면에서 바로 실행, 주소창 없이 전체화면', '설치', function () {
+            window.__pwaHelper.triggerInstall();
+          });
+        } else if (isAndroid) {
+          setTimeout(function () {
+            if (!earlyPrompt && !installedNow && bar.style.display === 'none') {
+              if (!isChrome) {
+                show('Chrome에서 열면 바로 설치돼요', 'Chrome 브라우저로 열면 앱 설치가 더 확실해요.', 'Chrome으로 열기', openInChrome);
+              } else {
+                show('홈 화면에 앱 설치하기', '크롬 우측 상단 ⋮ 메뉴 → "홈 화면에 추가" 또는 "앱 설치"');
               }
-            }, 3000);
-          }
-        });
+            }
+          }, 2500);
+        }
       }
 
-      checkInstalledAndStart();
+      startInstallBanner();
     })();
   </script>
-  <script src="app.js?v=20261212-11"></script>
+  <script src="app.js?v=20261212-12"></script>
 </body>
 </html>

@@ -3611,11 +3611,9 @@
     const st = typeof window.__pwaHelper?.getState === 'function' ? window.__pwaHelper.getState() : null;
     if (!st) return;
 
-    if (st.isStandalone || st.installed) {
-      el.settingsPwaStatus.textContent = st.isStandalone
-        ? '✅ 현재 설치된 앱으로 실행 중입니다.'
-        : '✅ 이 기기에 앱이 설치되어 있습니다.';
-      el.settingsPwaInstallBtn.textContent = '✅ 이미 앱으로 설치됨';
+    if (st.isStandalone) {
+      el.settingsPwaStatus.textContent = '✅ 현재 설치된 앱으로 실행 중입니다.';
+      el.settingsPwaInstallBtn.textContent = '✅ 현재 앱으로 실행 중';
       el.settingsPwaInstallBtn.disabled = true;
       if (el.settingsOpenChromeBtn) el.settingsOpenChromeBtn.classList.add('hidden');
       return;
@@ -3628,11 +3626,11 @@
     }
 
     if (st.inApp) {
-      el.settingsPwaStatus.textContent = '⚠️ 인앱 브라우저(카톡 등)에서는 설치가 제한됩니다. Chrome/Safari로 열어주세요.';
+      el.settingsPwaStatus.textContent = '⚠️ 카톡 등 인앱 브라우저에서는 설치가 제한돼요. Chrome으로 열어주세요.';
       el.settingsPwaInstallBtn.textContent = st.isAndroid ? '🌐 Chrome으로 열어 설치하기' : '🧭 외부 브라우저로 열기';
     } else if (st.canPrompt) {
-      el.settingsPwaStatus.textContent = '📲 지금 바로 홈 화면 앱 바로가기를 설치할 수 있어요!';
-      el.settingsPwaInstallBtn.textContent = '📲 앱 바로가기 설치하기';
+      el.settingsPwaStatus.textContent = '📲 지금 바로 원탭으로 홈 화면 앱을 설치할 수 있어요!';
+      el.settingsPwaInstallBtn.textContent = '📲 앱 바로가기 바로 설치하기';
     } else if (st.isIos) {
       el.settingsPwaStatus.textContent = '📱 Safari 공유(□↑) → "홈 화면에 추가"로 설치할 수 있습니다.';
       el.settingsPwaInstallBtn.textContent = '📲 아이폰 앱 설치 방법 보기';
@@ -3640,8 +3638,8 @@
       el.settingsPwaStatus.textContent = '🌐 Chrome으로 접속하면 원탭 설치가 가장 잘 동작합니다.';
       el.settingsPwaInstallBtn.textContent = '🌐 Chrome으로 열기';
     } else {
-      el.settingsPwaStatus.textContent = '브라우저 메뉴(⋮) → "앱 설치 / 홈 화면에 추가" 또는 아래 Chrome 버튼을 이용하세요.';
-      el.settingsPwaInstallBtn.textContent = '📲 앱 바로가기 설치 안내';
+      el.settingsPwaStatus.textContent = 'Chrome 우측 상단 ⋮ 메뉴 → "홈 화면에 추가" 또는 "앱 설치"로 바로 설치할 수 있어요.';
+      el.settingsPwaInstallBtn.textContent = '📲 앱 설치 방법 / 바로가기 만들기';
     }
   }
 
