@@ -2062,3 +2062,127 @@ dialog.app-modal::backdrop { background: rgba(0, 0, 0, 0.78); backdrop-filter: b
   .topbar-clock { font-size: 0.74rem; }
   .slim-topbar { gap: 6px; padding: 9px 12px; }
 }
+
+/* =========================================================
+ * 14. 방 공지 · 방장 권한 · 지난 날짜 수정 · 비번 변경 · iOS 푸시 안내
+ * ========================================================= */
+.room-notice-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+.room-notice-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+.room-notice-text {
+  flex: 1;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+  min-width: 0;
+  word-break: break-word;
+}
+.room-owner-badge {
+  font-size: 0.75rem;
+  margin-left: 2px;
+}
+.desk-host-actions {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.desk-host-btn {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 6px;
+  font-size: 0.68rem;
+  padding: 2px 7px;
+}
+.desk-host-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+.desk-host-btn.danger:hover {
+  color: #fb7185;
+  border-color: rgba(251, 113, 133, 0.5);
+}
+
+.tt-row.is-next-day .tt-hour {
+  color: var(--accent-text);
+  opacity: 0.85;
+}
+
+.past-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.past-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.past-history-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.past-history-date {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+.past-history-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pw-change-details {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 9px 12px;
+  background: var(--bg-surface);
+}
+.pw-change-details summary {
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ios-push-guide {
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  padding: 9px 11px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+.ios-push-guide.highlight {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}

@@ -162,6 +162,24 @@
               </div>
               <div id="overviewActivityFeed" class="activity-feed compact"></div>
             </div>
+
+            <div class="panel-card" id="adminSystemHealthCard">
+              <div class="panel-card-head">
+                <div>
+                  <span class="eyebrow">OPERATIONS · KEEP-ALIVE</span>
+                  <h2>운영 상태 · 슬립 방지</h2>
+                </div>
+                <div class="tag-row" id="adminSystemBadges" style="margin:0;"></div>
+              </div>
+              <div id="adminKeySecurityWarn" class="hidden" style="margin-bottom:8px;padding:8px 10px;border-radius:8px;background:rgba(255,85,0,0.12);border:1px solid rgba(255,85,0,0.4);font-size:12px;color:#fb923c;">
+                ⚠️ 기본 <code>ADMIN_KEY</code>(studymate-admin)가 사용 중입니다. Render 환경 변수에 개인 <code>ADMIN_KEY</code>를 설정하세요.
+              </div>
+              <p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">Render 무료 서버 슬립을 막으려면 UptimeRobot 등에서 아래 <code>/api/health</code> 주소를 10분마다 호출하도록 등록하세요.</p>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input type="text" id="adminHealthUrlInput" class="search-input" style="min-width:0;flex:1;font-size:12px;" readonly />
+                <button type="button" class="btn-neon-sm" id="adminHealthCopyUrlBtn">📋 복사</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -396,6 +414,6 @@
     </div>
   </dialog>
 
-  <script src="admin.js?v=20261212-5"></script>
+  <script src="admin.js?v=20261212-6"></script>
 </body>
 </html>

@@ -90,6 +90,11 @@
     shareJoinRoomInput: document.getElementById('shareJoinRoomInput'),
     generatedShareUrl: document.getElementById('generatedShareUrl'),
     copyGeneratedUrlBtn: document.getElementById('copyGeneratedUrlBtn'),
+
+    adminSystemBadges: document.getElementById('adminSystemBadges'),
+    adminKeySecurityWarn: document.getElementById('adminKeySecurityWarn'),
+    adminHealthUrlInput: document.getElementById('adminHealthUrlInput'),
+    adminHealthCopyUrlBtn: document.getElementById('adminHealthCopyUrlBtn'),
   };
 
   function escapeHtml(str) {
@@ -337,6 +342,21 @@
       : '<div class="empty-state">수집된 유입 경로 데이터가 없습니다.</div>';
 
     renderActivityItems(el.overviewActivityFeed, (activityLogs || []).slice(0, 8));
+
+    if (el.adminHealthUrlInput) {
+      el.adminHealthUrlInput.value = `${window.location.origin}/api/health`;
+    }
+    if (el.adminSystemBadges && overviewData.systemInfo) {
+      const si = overviewData.systemInfo;
+      el.adminSystemBadges.innerHTML = [
+        `<span class="mini-tag ok">${escapeHtml(si.storage || 'sqlite')}</span>`,
+        si.tursoSchema ? `<span class="mini-tag channel">${escapeHtml(si.tursoSchema)}</span>` : '',
+        `<span class="mini-tag">초기화 0${si.resetHourKst || 4}:00 KST</span>`,
+      ].join('');
+    }
+    if (el.adminKeySecurityWarn && overviewData.systemInfo) {
+      el.adminKeySecurityWarn.classList.toggle('hidden', !overviewData.systemInfo.usingDefaultAdminKey);
+    }
   }
 
   function classifyActivityCategory(type) {
@@ -701,9 +721,42 @@
                   : '<div class="empty-state">기록된 활동 로그가 없습니다.</div>'
               }
             </div>
+            ${
+              !u.isGuest
+                ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+                    <div style="font-size:12px;font-weight:700;margin-bottom:6px;">🔑 임시 비밀번호 재설정 (기존 세션 자동 로그아웃)</div>
+                    <div style="display:flex;gap:8px;">
+                      <input type="text" id="adminResetPwInput" class="search-input" style="min-width:0;flex:1;padding:6px 10px;font-size:12px;" placeholder="새 임시 비밀번호 (4자 이상)" minlength="4" maxlength="64" />
+                      <button type="button" class="btn-neon-sm" id="adminResetPwBtn">비밀번호 변경</button>
+                    </div>
+                  </div>`
+                : ''
+            }
           </div>
         </div>
       `;
+
+      const resetBtn = document.getElementById('adminResetPwBtn');
+      const resetInput = document.getElementById('adminResetPwInput');
+      if (resetBtn && resetInput) {
+        resetBtn.addEventListener('click', async () => {
+          const nextPw = resetInput.value.trim();
+          if (nextPw.length < 4) {
+            showToast('임시 비밀번호는 4자 이상 입력해 주세요.');
+            return;
+          }
+          try {
+            await adminApi('/api/admin/users/reset-password', {
+              method: 'POST',
+              body: JSON.stringify({ userId: u.userId, newPassword: nextPw }),
+            });
+            resetInput.value = '';
+            showToast(`🔑 @${u.username} 비밀번호가 재설정되었습니다.`);
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+      }
 
       el.userDetailModal.showModal();
     } catch (err) {
@@ -974,6 +1027,12 @@
       await navigator.clipboard.writeText(el.generatedShareUrl.value).catch(() => {});
       showToast('📋 유입 추적 링크가 복사되었습니다!');
     });
+    if (el.adminHealthCopyUrlBtn && el.adminHealthUrlInput) {
+      el.adminHealthCopyUrlBtn.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(el.adminHealthUrlInput.value).catch(() => {});
+        showToast('📋 Keep-Alive(/api/health) URL이 복사되었습니다!');
+      });
+    }
   }
 
   function startClockAndLiveTimers() {

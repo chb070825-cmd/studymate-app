@@ -377,28 +377,126 @@ function tursoArg(val) {
   return { type: 'text', value: String(val) };
 }
 
-function buildTursoUpsertStatements(now = Date.now()) {
-  const entries = [
-    ['users', db.users || {}],
-    ['tokens', db.tokens || {}],
-    ['rooms', db.rooms || {}],
+const tursoSyncedUsers = new Map();
+const tursoSyncedRooms = new Map();
+const tursoSyncedTokens = new Map();
+const tursoSyncedPushSubs = new Map();
+const tursoSyncedKv = new Map();
+
+function buildTursoDiffStatements(now = Date.now(), forceFull = false) {
+  const stmts = [];
+  const nextUsers = new Map();
+  const nextRooms = new Map();
+  const nextTokens = new Map();
+  const nextPushSubs = new Map();
+  const nextKv = new Map();
+
+  for (const [id, u] of Object.entries(db.users || {})) {
+    const val = JSON.stringify(u);
+    nextUsers.set(id, val);
+    if (forceFull || tursoSyncedUsers.get(id) !== val) {
+      stmts.push({
+        sql: 'INSERT OR REPLACE INTO studymate_users (id, data, updated_at) VALUES (?, ?, ?)',
+        args: [tursoArg(id), tursoArg(val), tursoArg(now)],
+      });
+    }
+  }
+  for (const oldId of tursoSyncedUsers.keys()) {
+    if (!nextUsers.has(oldId)) {
+      stmts.push({ sql: 'DELETE FROM studymate_users WHERE id = ?', args: [tursoArg(oldId)] });
+    }
+  }
+
+  for (const [id, r] of Object.entries(db.rooms || {})) {
+    const val = JSON.stringify(r);
+    nextRooms.set(id, val);
+    if (forceFull || tursoSyncedRooms.get(id) !== val) {
+      stmts.push({
+        sql: 'INSERT OR REPLACE INTO studymate_rooms (id, data, updated_at) VALUES (?, ?, ?)',
+        args: [tursoArg(id), tursoArg(val), tursoArg(now)],
+      });
+    }
+  }
+  for (const oldId of tursoSyncedRooms.keys()) {
+    if (!nextRooms.has(oldId)) {
+      stmts.push({ sql: 'DELETE FROM studymate_rooms WHERE id = ?', args: [tursoArg(oldId)] });
+    }
+  }
+
+  for (const [tok, uid] of Object.entries(db.tokens || {})) {
+    const val = String(uid);
+    nextTokens.set(tok, val);
+    if (forceFull || tursoSyncedTokens.get(tok) !== val) {
+      stmts.push({
+        sql: 'INSERT OR REPLACE INTO studymate_tokens (token, user_id) VALUES (?, ?)',
+        args: [tursoArg(tok), tursoArg(val)],
+      });
+    }
+  }
+  for (const oldTok of tursoSyncedTokens.keys()) {
+    if (!nextTokens.has(oldTok)) {
+      stmts.push({ sql: 'DELETE FROM studymate_tokens WHERE token = ?', args: [tursoArg(oldTok)] });
+    }
+  }
+
+  for (const [id, sub] of Object.entries(db.pushSubs || {})) {
+    const val = JSON.stringify(sub);
+    nextPushSubs.set(id, val);
+    if (forceFull || tursoSyncedPushSubs.get(id) !== val) {
+      stmts.push({
+        sql: 'INSERT OR REPLACE INTO studymate_push_subs (id, data, updated_at) VALUES (?, ?, ?)',
+        args: [tursoArg(id), tursoArg(val), tursoArg(now)],
+      });
+    }
+  }
+  for (const oldId of tursoSyncedPushSubs.keys()) {
+    if (!nextPushSubs.has(oldId)) {
+      stmts.push({ sql: 'DELETE FROM studymate_push_subs WHERE id = ?', args: [tursoArg(oldId)] });
+    }
+  }
+
+  const kvEntries = [
     ['visits', db.visits || []],
     ['activityLogs', db.activityLogs || []],
-    ['pushSubs', db.pushSubs || {}],
     ['vapidKeys', db.vapidKeys || generateVapidKeys()],
   ];
-  return entries.map(([key, val]) => ({
-    sql: 'INSERT OR REPLACE INTO studymate_kv (key, value, updated_at) VALUES (?, ?, ?)',
-    args: [tursoArg(key), tursoArg(JSON.stringify(val)), tursoArg(now)],
-  }));
+  for (const [key, obj] of kvEntries) {
+    const val = JSON.stringify(obj);
+    nextKv.set(key, val);
+    if (forceFull || tursoSyncedKv.get(key) !== val) {
+      stmts.push({
+        sql: 'INSERT OR REPLACE INTO studymate_kv (key, value, updated_at) VALUES (?, ?, ?)',
+        args: [tursoArg(key), tursoArg(val), tursoArg(now)],
+      });
+    }
+  }
+
+  return { stmts, nextUsers, nextRooms, nextTokens, nextPushSubs, nextKv };
 }
 
-async function writeAllToTurso() {
+function commitTursoSnapshotCaches({ nextUsers, nextRooms, nextTokens, nextPushSubs, nextKv }) {
+  tursoSyncedUsers.clear();
+  nextUsers.forEach((v, k) => tursoSyncedUsers.set(k, v));
+  tursoSyncedRooms.clear();
+  nextRooms.forEach((v, k) => tursoSyncedRooms.set(k, v));
+  tursoSyncedTokens.clear();
+  nextTokens.forEach((v, k) => tursoSyncedTokens.set(k, v));
+  tursoSyncedPushSubs.clear();
+  nextPushSubs.forEach((v, k) => tursoSyncedPushSubs.set(k, v));
+  tursoSyncedKv.clear();
+  nextKv.forEach((v, k) => tursoSyncedKv.set(k, v));
+}
+
+async function writeAllToTurso(forceFull = false) {
   if (!tursoConfig) return;
   const now = Date.now();
-  await tursoPipeline(buildTursoUpsertStatements(now));
+  const plan = buildTursoDiffStatements(now, forceFull);
+  if (plan.stmts.length > 0) {
+    await tursoPipeline(plan.stmts);
+    commitTursoSnapshotCaches(plan);
+    tursoLastSyncAt = now;
+  }
   tursoConnected = true;
-  tursoLastSyncAt = now;
   tursoLastError = null;
 }
 
@@ -411,7 +509,7 @@ async function runSerializedTursoSync() {
   tursoSyncInFlight = true;
   tursoActivePromise = (async () => {
     try {
-      await writeAllToTurso();
+      await writeAllToTurso(false);
     } catch (err) {
       tursoLastError = err?.message || String(err);
       console.error('Turso sync failed:', tursoLastError);
@@ -445,7 +543,7 @@ async function flushTursoSync() {
     await Promise.race([tursoActivePromise, new Promise((r) => setTimeout(r, 3000))]);
   }
   try {
-    await writeAllToTurso();
+    await writeAllToTurso(false);
   } catch (err) {
     tursoLastError = err?.message || String(err);
     console.error('Turso flush failed:', tursoLastError);
@@ -456,47 +554,107 @@ async function initAndLoadFromTurso() {
   if (!tursoConfig) return false;
   try {
     const results = await tursoPipeline([
-      {
-        sql: 'CREATE TABLE IF NOT EXISTS studymate_kv (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)',
-        args: [],
-      },
-      {
-        sql: 'SELECT key, value FROM studymate_kv',
-        args: [],
-      },
+      { sql: 'CREATE TABLE IF NOT EXISTS studymate_kv (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)', args: [] },
+      { sql: 'CREATE TABLE IF NOT EXISTS studymate_users (id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)', args: [] },
+      { sql: 'CREATE TABLE IF NOT EXISTS studymate_rooms (id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)', args: [] },
+      { sql: 'CREATE TABLE IF NOT EXISTS studymate_tokens (token TEXT PRIMARY KEY, user_id TEXT NOT NULL)', args: [] },
+      { sql: 'CREATE TABLE IF NOT EXISTS studymate_push_subs (id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)', args: [] },
+      { sql: 'SELECT id, data FROM studymate_users', args: [] },
+      { sql: 'SELECT id, data FROM studymate_rooms', args: [] },
+      { sql: 'SELECT token, user_id FROM studymate_tokens', args: [] },
+      { sql: 'SELECT id, data FROM studymate_push_subs', args: [] },
+      { sql: 'SELECT key, value FROM studymate_kv', args: [] },
     ]);
-    const rows = results[1]?.response?.result?.rows || [];
+
+    const usersRows = results[5]?.response?.result?.rows || [];
+    const roomsRows = results[6]?.response?.result?.rows || [];
+    const tokensRows = results[7]?.response?.result?.rows || [];
+    const subsRows = results[8]?.response?.result?.rows || [];
+    const kvRows = results[9]?.response?.result?.rows || [];
+
     const kv = new Map();
-    for (const row of rows) {
+    for (const row of kvRows) {
       const k = row?.[0]?.value ?? row?.[0];
       const v = row?.[1]?.value ?? row?.[1];
       if (k !== undefined && v !== undefined) kv.set(String(k), String(v));
     }
 
-    const remoteUsers = kv.has('users') ? JSON.parse(kv.get('users') || '{}') : {};
-    const remoteRooms = kv.has('rooms') ? JSON.parse(kv.get('rooms') || '{}') : {};
-    const hasRemoteData =
-      Object.keys(remoteUsers).length > 0 ||
-      Object.keys(remoteRooms).length > 0 ||
-      kv.has('vapidKeys');
+    if (usersRows.length > 0 || roomsRows.length > 0) {
+      db.users = {};
+      db.rooms = {};
+      db.tokens = {};
+      db.pushSubs = {};
+      tursoSyncedUsers.clear();
+      tursoSyncedRooms.clear();
+      tursoSyncedTokens.clear();
+      tursoSyncedPushSubs.clear();
+      tursoSyncedKv.clear();
 
-    if (hasRemoteData) {
-      db.users = remoteUsers;
-      db.tokens = kv.has('tokens') ? JSON.parse(kv.get('tokens') || '{}') : {};
-      db.rooms = remoteRooms;
+      for (const row of usersRows) {
+        const id = String(row?.[0]?.value ?? row?.[0]);
+        const val = String(row?.[1]?.value ?? row?.[1]);
+        try {
+          db.users[id] = JSON.parse(val);
+          tursoSyncedUsers.set(id, val);
+        } catch (_) {}
+      }
+      for (const row of roomsRows) {
+        const id = String(row?.[0]?.value ?? row?.[0]);
+        const val = String(row?.[1]?.value ?? row?.[1]);
+        try {
+          db.rooms[id] = JSON.parse(val);
+          tursoSyncedRooms.set(id, val);
+        } catch (_) {}
+      }
+      for (const row of tokensRows) {
+        const tok = String(row?.[0]?.value ?? row?.[0]);
+        const uid = String(row?.[1]?.value ?? row?.[1]);
+        db.tokens[tok] = uid;
+        tursoSyncedTokens.set(tok, uid);
+      }
+      for (const row of subsRows) {
+        const id = String(row?.[0]?.value ?? row?.[0]);
+        const val = String(row?.[1]?.value ?? row?.[1]);
+        try {
+          db.pushSubs[id] = JSON.parse(val);
+          tursoSyncedPushSubs.set(id, val);
+        } catch (_) {}
+      }
       db.visits = kv.has('visits') ? JSON.parse(kv.get('visits') || '[]') : [];
       db.activityLogs = kv.has('activityLogs') ? JSON.parse(kv.get('activityLogs') || '[]') : [];
-      db.pushSubs = kv.has('pushSubs') ? JSON.parse(kv.get('pushSubs') || '{}') : {};
       db.vapidKeys = kv.has('vapidKeys') ? JSON.parse(kv.get('vapidKeys') || 'null') || generateVapidKeys() : generateVapidKeys();
+      tursoSyncedKv.set('visits', JSON.stringify(db.visits));
+      tursoSyncedKv.set('activityLogs', JSON.stringify(db.activityLogs));
+      tursoSyncedKv.set('vapidKeys', JSON.stringify(db.vapidKeys));
       writeAllToStorageSync();
     } else {
-      if (!db.vapidKeys) db.vapidKeys = generateVapidKeys();
-      await writeAllToTurso();
+      const legacyUsers = kv.has('users') ? JSON.parse(kv.get('users') || '{}') : {};
+      const legacyRooms = kv.has('rooms') ? JSON.parse(kv.get('rooms') || '{}') : {};
+      const hasLegacyData =
+        Object.keys(legacyUsers).length > 0 ||
+        Object.keys(legacyRooms).length > 0 ||
+        kv.has('vapidKeys');
+
+      if (hasLegacyData) {
+        db.users = legacyUsers;
+        db.tokens = kv.has('tokens') ? JSON.parse(kv.get('tokens') || '{}') : {};
+        db.rooms = legacyRooms;
+        db.visits = kv.has('visits') ? JSON.parse(kv.get('visits') || '[]') : [];
+        db.activityLogs = kv.has('activityLogs') ? JSON.parse(kv.get('activityLogs') || '[]') : [];
+        db.pushSubs = kv.has('pushSubs') ? JSON.parse(kv.get('pushSubs') || '{}') : {};
+        db.vapidKeys = kv.has('vapidKeys') ? JSON.parse(kv.get('vapidKeys') || 'null') || generateVapidKeys() : generateVapidKeys();
+        writeAllToStorageSync();
+        await writeAllToTurso(true);
+      } else {
+        if (!db.vapidKeys) db.vapidKeys = generateVapidKeys();
+        await writeAllToTurso(true);
+      }
     }
+
     tursoConnected = true;
     tursoLastSyncAt = Date.now();
     tursoLastError = null;
-    console.log(`Turso cloud DB connected (${Object.keys(db.users).length} users, ${Object.keys(db.rooms).length} rooms)`);
+    console.log(`Turso normalized DB connected (${Object.keys(db.users).length} users, ${Object.keys(db.rooms).length} rooms)`);
     return true;
   } catch (err) {
     tursoConnected = false;
@@ -771,6 +929,7 @@ function getRoomDetail(room, currentUserId) {
     name: room.name,
     category: room.category || '자율 학습',
     description: room.description || '',
+    notice: room.notice || '',
     hasPassword: Boolean(room.passwordHash),
     maxMembers: room.maxMembers || 20,
     ownerId: room.ownerId,
@@ -1376,6 +1535,12 @@ function buildAdminOverview() {
 
   return {
     serverTime: now,
+    systemInfo: {
+      storage: tursoConfig ? (tursoConnected ? 'turso+local' : 'turso-error+local') : (sqliteDb ? 'sqlite' : 'json'),
+      tursoSchema: tursoConfig ? 'normalized' : null,
+      resetHourKst: STUDY_DAY_RESET_HOUR_KST,
+      usingDefaultAdminKey: !process.env.ADMIN_KEY,
+    },
     kpis: {
       totalUsers: userCount,
       registeredUsers: registeredCount,
@@ -1985,6 +2150,36 @@ async function handleUpgradeGuest(req, res) {
 
   broadcastAllClients('user-update', { user: getUserPublicSummary(user), serverTime: now });
   sendJson(res, 200, { ok: true, token, user: sanitizeUserResponse(user) });
+}
+
+async function handleChangePassword(req, res) {
+  const auth = getAuthUser(req);
+  if (!auth) return void sendJson(res, 401, { error: '로그인이 필요합니다.' });
+  if (auth.user.isGuest) return void sendJson(res, 403, { error: '게스트 계정은 정식 회원 전환 후 비밀번호를 설정할 수 있습니다.' });
+
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (err) {
+    return void sendJson(res, 400, { error: err.message });
+  }
+  const currentPassword = String(body.currentPassword || '');
+  const newPassword = String(body.newPassword || '');
+  if (!verifyPassword(currentPassword, auth.user.passwordHash)) {
+    return void sendJson(res, 400, { error: '현재 비밀번호가 일치하지 않습니다.' });
+  }
+  if (newPassword.length < 4 || newPassword.length > 64) {
+    return void sendJson(res, 400, { error: '새 비밀번호는 4~64자여야 합니다.' });
+  }
+  auth.user.passwordHash = hashPassword(newPassword);
+  auth.user.updatedAt = Date.now();
+  recordActivity({
+    type: 'profile',
+    user: auth.user,
+    detail: '비밀번호 변경',
+  });
+  scheduleSaveDb();
+  sendJson(res, 200, { ok: true });
 }
 
 async function handleLogout(req, res, searchParams = null) {
@@ -2690,6 +2885,105 @@ async function handleRoomAction(req, res) {
     return;
   }
 
+  if (type === 'notice') {
+    if (room.ownerId !== auth.user.id) {
+      return void sendJson(res, 403, { error: '방장만 방 공지를 수정할 수 있습니다.' });
+    }
+    room.notice = String(body.notice || '').trim().slice(0, 120);
+    const chatMsg = {
+      id: `ntc-${now}-${Math.random().toString(36).slice(2, 6)}`,
+      roomId,
+      kind: 'system',
+      fromId: auth.user.id,
+      fromName: myName,
+      text: room.notice ? `📌 ${myName}님이 방 공지를 등록했습니다: ${room.notice}` : `📌 ${myName}님이 방 공지를 내렸습니다.`,
+      createdAt: now,
+    };
+    pushRoomChat(chatMsg);
+    scheduleSaveDb();
+    broadcastRoomClients(roomId, 'room-snapshot', { room: getRoomDetail(room, null), serverTime: now });
+    sendJson(res, 200, { ok: true, notice: room.notice });
+    return;
+  }
+
+  if (type === 'kick') {
+    if (room.ownerId !== auth.user.id) {
+      return void sendJson(res, 403, { error: '방장만 멤버를 내보낼 수 있습니다.' });
+    }
+    const targetUserId = String(body.targetUserId || '').trim();
+    if (!targetUserId || targetUserId === room.ownerId || !(room.memberIds || []).includes(targetUserId)) {
+      return void sendJson(res, 400, { error: '내보낼 수 있는 멤버가 아닙니다.' });
+    }
+    room.memberIds = room.memberIds.filter((id) => id !== targetUserId);
+    const targetUser = db.users[targetUserId];
+    const targetName = targetUser?.state?.profile?.name || targetUser?.username || '멤버';
+    const chatMsg = {
+      id: `kck-${now}-${Math.random().toString(36).slice(2, 6)}`,
+      roomId,
+      kind: 'system',
+      fromId: auth.user.id,
+      fromName: myName,
+      text: `🚪 ${targetName}님이 방에서 내보내졌습니다.`,
+      createdAt: now,
+    };
+    pushRoomChat(chatMsg);
+    scheduleSaveDb();
+
+    const targetClients = activeClients.get(targetUserId);
+    if (targetClients) {
+      for (const entry of targetClients) {
+        if (entry.roomId === roomId) entry.roomId = null;
+        sendSse(entry.res, 'room-kicked', { roomId, roomName: room.name, serverTime: now });
+      }
+    }
+    enqueueUserNotification(targetUserId, {
+      type: 'info',
+      title: `🚪 [${room.name}] 안내`,
+      body: '방장에 의해 스터디방에서 내보내졌습니다.',
+      roomId: null,
+      fromName: myName,
+    });
+    broadcastRoomClients(roomId, 'room-snapshot', { room: getRoomDetail(room, null), serverTime: now });
+    broadcastAllClients('room-list-update', { rooms: getRoomListSummary(), serverTime: now });
+    sendJson(res, 200, { ok: true, targetUserId });
+    return;
+  }
+
+  if (type === 'transfer-host') {
+    if (room.ownerId !== auth.user.id) {
+      return void sendJson(res, 403, { error: '방장만 권한을 위임할 수 있습니다.' });
+    }
+    const targetUserId = String(body.targetUserId || '').trim();
+    const targetUser = db.users[targetUserId];
+    if (!targetUserId || targetUserId === room.ownerId || !(room.memberIds || []).includes(targetUserId) || !targetUser || targetUser.isGuest) {
+      return void sendJson(res, 400, { error: '방장을 위임할 수 있는 정식 회원이 아닙니다.' });
+    }
+    room.ownerId = targetUserId;
+    const targetName = targetUser.state?.profile?.name || targetUser.username;
+    const chatMsg = {
+      id: `hst-${now}-${Math.random().toString(36).slice(2, 6)}`,
+      roomId,
+      kind: 'system',
+      fromId: auth.user.id,
+      fromName: myName,
+      text: `👑 방장이 ${targetName}님으로 변경되었습니다.`,
+      createdAt: now,
+    };
+    pushRoomChat(chatMsg);
+    scheduleSaveDb();
+    enqueueUserNotification(targetUserId, {
+      type: 'info',
+      title: `👑 [${room.name}] 방장 위임`,
+      body: `${myName}님이 방장 권한을 회원님께 넘겼습니다.`,
+      roomId,
+      fromName: myName,
+    });
+    broadcastRoomClients(roomId, 'room-snapshot', { room: getRoomDetail(room, null), serverTime: now });
+    broadcastAllClients('room-list-update', { rooms: getRoomListSummary(), serverTime: now });
+    sendJson(res, 200, { ok: true, ownerId: targetUserId });
+    return;
+  }
+
   sendJson(res, 400, { error: '지원하지 않는 요청입니다.' });
 }
 
@@ -3023,6 +3317,40 @@ async function handleAdminDeleteRoom(req, res) {
   sendJson(res, 200, { ok: true, roomId });
 }
 
+async function handleAdminResetPassword(req, res) {
+  const admin = getAdminAuth(req);
+  if (!admin) return void sendJson(res, 401, { error: '관리자 인증이 필요합니다.' });
+
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (err) {
+    return void sendJson(res, 400, { error: err.message });
+  }
+  const userId = String(body.userId || '').trim();
+  const newPassword = String(body.newPassword || '');
+  const target = db.users[userId];
+  if (!target) return void sendJson(res, 404, { error: '사용자를 찾을 수 없습니다.' });
+  if (target.isGuest) return void sendJson(res, 400, { error: '게스트 계정은 비밀번호가 없습니다.' });
+  if (newPassword.length < 4 || newPassword.length > 64) {
+    return void sendJson(res, 400, { error: '임시 비밀번호는 4~64자여야 합니다.' });
+  }
+
+  target.passwordHash = hashPassword(newPassword);
+  target.updatedAt = Date.now();
+  for (const [tok, uid] of Object.entries(db.tokens || {})) {
+    if (uid === target.id) delete db.tokens[tok];
+  }
+  recordActivity({
+    type: 'profile',
+    user: admin.user || target,
+    detail: `[관리자] @${target.username} 비밀번호 재설정`,
+    meta: { targetUserId: target.id, byAdmin: true },
+  });
+  scheduleSaveDb();
+  sendJson(res, 200, { ok: true, userId: target.id, username: target.username });
+}
+
 function handleAdminEvents(req, res, searchParams) {
   const admin = getAdminAuth(req, searchParams);
   if (!admin) {
@@ -3186,7 +3514,12 @@ function createAppServer() {
       return void handleLogoutPage(req, res);
     }
 
-    if (req.method === 'GET' && pathname === '/api/health') {
+    if ((req.method === 'GET' || req.method === 'HEAD') && pathname === '/api/health') {
+      if (req.method === 'HEAD') {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end();
+        return;
+      }
       const storage = tursoConfig
         ? tursoConnected
           ? 'turso+local'
@@ -3203,6 +3536,7 @@ function createAppServer() {
         resetHourKst: STUDY_DAY_RESET_HOUR_KST,
         studyDateKey: getTodayKey(),
         storage,
+        tursoSchema: tursoConfig ? 'normalized' : null,
         tursoLastSyncAt,
       };
       if (tursoLastError) healthPayload.tursoLastError = tursoLastError;
@@ -3214,6 +3548,7 @@ function createAppServer() {
     if (req.method === 'POST' && pathname === '/api/auth/login') return void handleLogin(req, res);
     if (req.method === 'POST' && pathname === '/api/auth/guest') return void handleGuest(req, res);
     if (req.method === 'POST' && pathname === '/api/auth/upgrade-guest') return void handleUpgradeGuest(req, res);
+    if (req.method === 'POST' && pathname === '/api/auth/change-password') return void handleChangePassword(req, res);
     if (req.method === 'POST' && pathname === '/api/auth/logout') return void handleLogout(req, res, searchParams);
 
     if (req.method === 'GET' && pathname === '/api/auth/me') {
@@ -3269,6 +3604,7 @@ function createAppServer() {
     if (req.method === 'GET' && pathname === '/api/admin/overview') return void handleAdminOverview(req, res);
     if (req.method === 'GET' && pathname === '/api/admin/user') return void handleAdminUserDetail(req, res, searchParams);
     if (req.method === 'POST' && pathname === '/api/admin/rooms/delete') return void handleAdminDeleteRoom(req, res);
+    if (req.method === 'POST' && pathname === '/api/admin/users/reset-password') return void handleAdminResetPassword(req, res);
     if (req.method === 'GET' && pathname === '/api/admin/events') {
       handleAdminEvents(req, res, searchParams);
       return;

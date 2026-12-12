@@ -342,6 +342,7 @@
   let userNotifications = [];
   let dismissedArrivalNotifId = '';
   let editingSessionId = null;
+  let editingPastDateKey = null;
   let dailyGoalMetTracker = null;
   let pendingOpenRoomId = (() => {
     try {
@@ -735,6 +736,9 @@
     insideRoomLockBadge: document.getElementById('insideRoomLockBadge'),
     insideRoomCatBadge: document.getElementById('insideRoomCatBadge'),
     insideRoomDesc: document.getElementById('insideRoomDesc'),
+    roomNoticeBanner: document.getElementById('roomNoticeBanner'),
+    roomNoticeText: document.getElementById('roomNoticeText'),
+    editRoomNoticeBtn: document.getElementById('editRoomNoticeBtn'),
     copyRoomInviteBtn: document.getElementById('copyRoomInviteBtn'),
     leaveRoomBtn: document.getElementById('leaveRoomBtn'),
     deleteRoomBtn: document.getElementById('deleteRoomBtn'),
@@ -808,6 +812,7 @@
     donutLegendMini: document.getElementById('donutLegendMini'),
     sessionCountBadge: document.getElementById('sessionCountBadge'),
     sessionLogList: document.getElementById('sessionLogList'),
+    pastHistoryList: document.getElementById('pastHistoryList'),
     scratchpadTextarea: document.getElementById('scratchpadTextarea'),
     insertTimeMemoBtn: document.getElementById('insertTimeMemoBtn'),
     copyMemoBtn: document.getElementById('copyMemoBtn'),
@@ -823,6 +828,10 @@
     settingsGuestUpgradeBox: document.getElementById('settingsGuestUpgradeBox'),
     settingsUpgradeGuestBtn: document.getElementById('settingsUpgradeGuestBtn'),
     settingsAdminLink: document.getElementById('settingsAdminLink'),
+    changePasswordBox: document.getElementById('changePasswordBox'),
+    changePasswordForm: document.getElementById('changePasswordForm'),
+    curPasswordInput: document.getElementById('curPasswordInput'),
+    newPasswordInput: document.getElementById('newPasswordInput'),
     settingsLogoutBtn: document.getElementById('settingsLogoutBtn'),
     settingsProfileForm: document.getElementById('settingsProfileForm'),
     setProfileName: document.getElementById('setProfileName'),
@@ -840,6 +849,7 @@
     setPomoFocus: document.getElementById('setPomoFocus'),
     setPomoBreak: document.getElementById('setPomoBreak'),
     setNotifyToggle: document.getElementById('setNotifyToggle'),
+    iosPushGuide: document.getElementById('iosPushGuide'),
     setSoundToggle: document.getElementById('setSoundToggle'),
     setWakeLockToggle: document.getElementById('setWakeLockToggle'),
 
@@ -905,6 +915,17 @@
     editSessionMinutes: document.getElementById('editSessionMinutes'),
     editSessionMemo: document.getElementById('editSessionMemo'),
     editSessionQuickBtns: document.querySelectorAll('[data-adjust-min]'),
+
+    editPastDayModal: document.getElementById('editPastDayModal'),
+    editPastDayForm: document.getElementById('editPastDayForm'),
+    editPastDayTitle: document.getElementById('editPastDayTitle'),
+    editPastDayHours: document.getElementById('editPastDayHours'),
+    editPastDayMinutes: document.getElementById('editPastDayMinutes'),
+    editPastDayQuickBtns: document.querySelectorAll('[data-past-adjust]'),
+
+    roomNoticeModal: document.getElementById('roomNoticeModal'),
+    roomNoticeForm: document.getElementById('roomNoticeForm'),
+    roomNoticeInput: document.getElementById('roomNoticeInput'),
   };
 
   /* =========================================================
@@ -1736,6 +1757,17 @@
       }
     });
 
+    eventSource.addEventListener('room-kicked', (e) => {
+      const data = JSON.parse(e.data);
+      if (data.roomId === currentRoomId) {
+        currentRoomId = null;
+        currentRoomDetail = null;
+        renderRoomsLobby();
+      }
+      refreshRoomsList();
+      showToast(`🚪 [${data.roomName || '스터디방'}]에서 내보내졌습니다.`);
+    });
+
     eventSource.addEventListener('global-cheer', (e) => {
       const c = JSON.parse(e.data);
       if (c.fromId !== currentUser?.id && (!c.toId || c.toId === currentUser?.id)) {
@@ -2509,6 +2541,7 @@
       return;
     }
 
+    const isRoomOwner = Boolean(currentRoomDetail && currentUser && currentRoomDetail.ownerId === currentUser.id);
     members.forEach((m) => {
       const liveSec = m.liveSec;
       const st = m.liveStatus;
@@ -2521,6 +2554,7 @@
               ? '💤 대기'
               : '⚫ 오프라인';
       const isMe = m.userId === currentUser?.id;
+      const isMemberOwner = m.userId === currentRoomDetail.ownerId;
 
       const card = document.createElement('div');
       card.className = `desk-card${m.isGuest ? ' is-guest' : ''}`;
@@ -2531,7 +2565,7 @@
           <span class="desk-avatar">${escapeHtml(m.avatar)}</span>
           <span class="desk-status-tag">${stLabel}</span>
         </div>
-        <div class="desk-name">${escapeHtml(m.name)}${isMe ? ' (나)' : ''} ${m.isGuest ? '<span class="guest-pill-tag">👤 게스트</span>' : ''}</div>
+        <div class="desk-name">${escapeHtml(m.name)}${isMemberOwner ? '<span class="room-owner-badge" title="방장">👑</span>' : ''}${isMe ? ' (나)' : ''} ${m.isGuest ? '<span class="guest-pill-tag">👤 게스트</span>' : ''}</div>
         <div class="desk-subject">${escapeHtml(m.liveSubject || '자율 학습')}</div>
         <div class="desk-timer">${formatHMS(liveSec)}</div>
         ${
@@ -2539,6 +2573,14 @@
             ? `<div class="desk-actions">
                 <button type="button" class="mini-cheer-btn" data-d-nudge="1">⚡ 찌르기</button>
                 <button type="button" class="mini-cheer-btn" data-d-cheer="🔥">🔥</button>
+              </div>`
+            : ''
+        }
+        ${
+          isRoomOwner && !isMe
+            ? `<div class="desk-host-actions">
+                ${!m.isGuest ? '<button type="button" class="desk-host-btn" data-d-host="1">👑 위임</button>' : ''}
+                <button type="button" class="desk-host-btn danger" data-d-kick="1">내보내기</button>
               </div>`
             : ''
         }
@@ -2571,6 +2613,36 @@
               showToast(`🔥 ${m.name}님에게 응원 전송!`);
             })
             .catch((err) => showToast(err.message));
+        });
+      }
+      const hostBtn = card.querySelector('[data-d-host]');
+      if (hostBtn) {
+        hostBtn.addEventListener('click', async () => {
+          if (!confirm(`${m.name}님에게 방장 권한을 위임할까요?`)) return;
+          try {
+            await apiRequest('/api/rooms/action', {
+              method: 'POST',
+              body: JSON.stringify({ type: 'transfer-host', roomId: currentRoomId, targetUserId: m.userId }),
+            });
+            showToast(`👑 ${m.name}님에게 방장을 위임했습니다.`);
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+      }
+      const kickBtn = card.querySelector('[data-d-kick]');
+      if (kickBtn) {
+        kickBtn.addEventListener('click', async () => {
+          if (!confirm(`${m.name}님을 이 스터디방에서 내보낼까요?`)) return;
+          try {
+            await apiRequest('/api/rooms/action', {
+              method: 'POST',
+              body: JSON.stringify({ type: 'kick', roomId: currentRoomId, targetUserId: m.userId }),
+            });
+            showToast(`🚪 ${m.name}님을 내보냈습니다.`);
+          } catch (err) {
+            showToast(err.message);
+          }
         });
       }
       el.deskGrid.appendChild(card);
@@ -2606,7 +2678,19 @@
     el.insideRoomLockBadge.textContent = currentRoomDetail.hasPassword ? `🔒 비번방 · ${currentRoomDetail.roomId}` : `🌐 공개 · ${currentRoomDetail.roomId}`;
     el.insideRoomCatBadge.textContent = currentRoomDetail.category;
     el.insideRoomDesc.textContent = currentRoomDetail.description || '같은 목표로 함께 집중하는 스터디룸';
-    el.deleteRoomBtn.classList.toggle('hidden', currentRoomDetail.ownerId !== currentUser?.id);
+    const isRoomOwner = Boolean(currentUser && currentRoomDetail.ownerId === currentUser.id);
+    el.deleteRoomBtn.classList.toggle('hidden', !isRoomOwner);
+
+    const noticeText = (currentRoomDetail.notice || '').trim();
+    if (el.roomNoticeBanner) {
+      el.roomNoticeBanner.classList.toggle('hidden', !noticeText && !isRoomOwner);
+      if (el.roomNoticeText) {
+        el.roomNoticeText.textContent = noticeText || '방 공지를 등록해 멤버들에게 안내해 보세요.';
+      }
+      if (el.editRoomNoticeBtn) {
+        el.editRoomNoticeBtn.classList.toggle('hidden', !isRoomOwner);
+      }
+    }
 
     renderRoomDesks();
     renderRoomSprint();
@@ -3070,17 +3154,19 @@
     const cur = new Date(now);
     const curHour = cur.getHours();
     const curSlot = Math.floor(cur.getMinutes() / 10);
-    const hours = Array.from({ length: 24 }, (_, i) => i);
+    // 매일 새벽 4시 초기화 기준에 맞춰 04시~23시 -> 익일 00시~03시 순서로 표시
+    const hours = Array.from({ length: 24 }, (_, i) => (i + STUDY_DAY_RESET_HOUR_KST) % 24);
 
     el.timetableGrid.innerHTML = '';
 
     hours.forEach((h) => {
       const row = document.createElement('div');
-      row.className = `tt-row${h === curHour ? ' current-hour' : ''}`;
+      const isNextDay = h < STUDY_DAY_RESET_HOUR_KST;
+      row.className = `tt-row${isNextDay ? ' is-next-day' : ''}${h === curHour ? ' current-hour' : ''}`;
       row.dataset.ttHour = String(h);
       const lbl = document.createElement('span');
       lbl.className = 'tt-hour';
-      lbl.textContent = `${String(h).padStart(2, '0')}시`;
+      lbl.textContent = isNextDay ? `익일 ${String(h).padStart(2, '0')}시` : `${String(h).padStart(2, '0')}시`;
       row.appendChild(lbl);
 
       for (let s = 0; s < 6; s++) {
@@ -3274,7 +3360,8 @@
     }
   }
 
-  function renderSessionLogs(now = Date.now()) {
+  function renderSessionLogs(now = serverNow()) {
+    renderPastHistory(now);
     const activeElapsed = getCurrentSessionElapsed(now);
     const hasLive = state.timer.status === 'studying' || activeElapsed > 0;
     el.sessionCountBadge.textContent = hasLive ? `${state.sessions.length}+1` : String(state.sessions.length);
@@ -3347,6 +3434,43 @@
       });
       el.sessionLogList.appendChild(item);
     });
+  }
+
+  function renderPastHistory(now = serverNow()) {
+    if (!el.pastHistoryList || !state) return;
+    const history = state.dailyHistory || {};
+    const weekDayKo = ['일', '월', '화', '수', '목', '금', '토'];
+    el.pastHistoryList.innerHTML = '';
+
+    for (let i = 1; i <= 14; i += 1) {
+      const targetMs = now - i * 86400000;
+      const dateKey = getTodayKey(new Date(targetMs));
+      const dayIdx = new Date(targetMs + STUDY_DAY_SHIFT_MS).getUTCDay();
+      const sec = Math.max(0, Number(history[dateKey]) || 0);
+      const row = document.createElement('div');
+      row.className = 'past-history-row';
+      row.innerHTML = `
+        <div class="past-history-meta">
+          <span class="past-history-date">${escapeHtml(dateKey)}</span>
+          <span class="card-subtitle">(${weekDayKo[dayIdx]})</span>
+        </div>
+        <div class="past-history-right">
+          <strong class="session-duration">${sec > 0 ? formatDurationKo(sec) : '기록 없음'}</strong>
+          <button type="button" class="session-edit-btn" title="과거 기록 수정">✎</button>
+        </div>
+      `;
+      row.querySelector('.session-edit-btn').addEventListener('click', () => {
+        if (!el.editPastDayModal) return;
+        editingPastDateKey = dateKey;
+        const hrs = Math.floor(sec / 3600);
+        const mins = Math.floor((sec % 3600) / 60);
+        if (el.editPastDayTitle) el.editPastDayTitle.textContent = `${dateKey} (${weekDayKo[dayIdx]}) 기록 수정`;
+        if (el.editPastDayHours) el.editPastDayHours.value = hrs;
+        if (el.editPastDayMinutes) el.editPastDayMinutes.value = mins;
+        el.editPastDayModal.showModal();
+      });
+      el.pastHistoryList.appendChild(row);
+    }
   }
 
   function generateShareReport() {
@@ -3518,8 +3642,15 @@
     const adminLink = document.getElementById('adminPageLink');
     if (adminLink) adminLink.classList.toggle('hidden', !userObj?.isAdmin);
     if (el.settingsAdminLink) el.settingsAdminLink.classList.toggle('hidden', !userObj?.isAdmin);
+    if (el.changePasswordBox) el.changePasswordBox.classList.toggle('hidden', Boolean(userObj?.isGuest));
     if (el.guestUpgradeBanner) el.guestUpgradeBanner.classList.toggle('hidden', !userObj?.isGuest);
     if (el.settingsGuestUpgradeBox) el.settingsGuestUpgradeBox.classList.toggle('hidden', !userObj?.isGuest);
+
+    if (el.iosPushGuide) {
+      const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+      el.iosPushGuide.classList.toggle('highlight', isIos && !isStandalone);
+    }
 
     el.authScreen.classList.add('hidden');
     el.appShell.classList.remove('hidden');
@@ -3637,6 +3768,7 @@
     const adminLink = document.getElementById('adminPageLink');
     if (adminLink) adminLink.classList.add('hidden');
     if (el.settingsAdminLink) el.settingsAdminLink.classList.add('hidden');
+    if (el.changePasswordBox) el.changePasswordBox.classList.add('hidden');
     if (el.guestUpgradeBanner) el.guestUpgradeBanner.classList.add('hidden');
     if (el.settingsGuestUpgradeBox) el.settingsGuestUpgradeBox.classList.add('hidden');
     el.appShell.classList.add('hidden');
@@ -4424,6 +4556,63 @@
       });
     }
 
+    el.editPastDayQuickBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const deltaMin = Number(btn.dataset.pastAdjust) || 0;
+        const curMin = (Number(el.editPastDayHours?.value) || 0) * 60 + (Number(el.editPastDayMinutes?.value) || 0);
+        const nextMin = Math.max(0, Math.min(1440, curMin + deltaMin));
+        if (el.editPastDayHours) el.editPastDayHours.value = Math.floor(nextMin / 60);
+        if (el.editPastDayMinutes) el.editPastDayMinutes.value = nextMin % 60;
+      });
+    });
+
+    if (el.editPastDayForm) {
+      el.editPastDayForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!state || !editingPastDateKey) return;
+        const hrs = Math.max(0, Math.min(24, Number(el.editPastDayHours.value) || 0));
+        const mins = Math.max(0, Math.min(59, Number(el.editPastDayMinutes.value) || 0));
+        const totalSec = Math.min(24 * 3600, hrs * 3600 + mins * 60);
+        state.dailyHistory = state.dailyHistory || {};
+        if (totalSec > 0) state.dailyHistory[editingPastDateKey] = totalSec;
+        else delete state.dailyHistory[editingPastDateKey];
+        const savedKey = editingPastDateKey;
+        editingPastDateKey = null;
+        el.editPastDayModal.close();
+        scheduleSyncState(true, { allowDecrease: true });
+        renderAll();
+        showToast(`${savedKey} 기록을 저장했습니다.`);
+      });
+    }
+
+    if (el.editRoomNoticeBtn && el.roomNoticeModal) {
+      el.editRoomNoticeBtn.addEventListener('click', () => {
+        if (!currentRoomDetail) return;
+        if (el.roomNoticeInput) el.roomNoticeInput.value = currentRoomDetail.notice || '';
+        el.roomNoticeModal.showModal();
+      });
+    }
+
+    if (el.roomNoticeForm) {
+      el.roomNoticeForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentRoomId || !currentRoomDetail) return;
+        const notice = el.roomNoticeInput ? el.roomNoticeInput.value.trim() : '';
+        try {
+          const res = await apiRequest('/api/rooms/action', {
+            method: 'POST',
+            body: JSON.stringify({ type: 'notice', roomId: currentRoomId, notice }),
+          });
+          currentRoomDetail.notice = res.notice || '';
+          el.roomNoticeModal.close();
+          renderRoomInside();
+          showToast(notice ? '📌 방 공지를 저장했습니다.' : '방 공지를 내렸습니다.');
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    }
+
     if (el.everyoneCategorySelect) {
       el.everyoneCategorySelect.addEventListener('change', (e) => {
         everyoneCategoryFilter = e.target.value;
@@ -4627,6 +4816,26 @@
         if (state.soundEffectsEnabled) audioEngine.playChime();
         scheduleSyncState(true);
         showToast(state.soundEffectsEnabled ? '🔊 효과음이 켜졌습니다.' : '🔇 무음 알림 모드로 전환했습니다.');
+      });
+    }
+
+    if (el.changePasswordForm) {
+      el.changePasswordForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const currentPassword = el.curPasswordInput ? el.curPasswordInput.value : '';
+        const newPassword = el.newPasswordInput ? el.newPasswordInput.value : '';
+        try {
+          await apiRequest('/api/auth/change-password', {
+            method: 'POST',
+            body: JSON.stringify({ currentPassword, newPassword }),
+          });
+          if (el.curPasswordInput) el.curPasswordInput.value = '';
+          if (el.newPasswordInput) el.newPasswordInput.value = '';
+          if (el.changePasswordBox) el.changePasswordBox.open = false;
+          showToast('🔑 비밀번호가 변경되었습니다.');
+        } catch (err) {
+          showToast(err.message);
+        }
       });
     }
 
