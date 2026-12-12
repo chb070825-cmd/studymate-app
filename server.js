@@ -64,10 +64,15 @@ const CATEGORIES = [
   '자율 학습',
 ];
 
+const STUDY_DAY_RESET_HOUR_KST = 4; // 매일 한국 시간(KST, UTC+9) 새벽 4시에 공부 날짜 초기화
+const STUDY_DAY_SHIFT_MS = (9 - STUDY_DAY_RESET_HOUR_KST) * 60 * 60 * 1000; // UTC + 5h => 새벽 4시(KST)가 UTC 00:00에 해당
+
 function getTodayKey(date = new Date()) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
+  const ms = date instanceof Date ? date.getTime() : Number(date) || Date.now();
+  const shifted = new Date(ms + STUDY_DAY_SHIFT_MS);
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(shifted.getUTCDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
 
@@ -573,10 +578,12 @@ function normalizeUserDailyState(user) {
   }
   const st = user.state;
   if (st.dateKey && st.dateKey < today) {
-    const prevSum = (st.subjects || []).reduce((acc, s) => acc + (Number(s.seconds) || 0), 0);
+    const prevSum =
+      (st.subjects || []).reduce((acc, s) => acc + (Number(s.seconds) || 0), 0) +
+      (Number(st.timer?.sessionBaseSeconds) || 0);
     if (st.dateKey && prevSum > 0) {
       st.dailyHistory = st.dailyHistory || {};
-      st.dailyHistory[st.dateKey] = prevSum;
+      st.dailyHistory[st.dateKey] = Math.max(Number(st.dailyHistory[st.dateKey]) || 0, prevSum);
     }
     st.dateKey = today;
     st.subjects = (st.subjects || DEFAULT_SUBJECTS).map((s) => ({ ...s, seconds: 0 }));
@@ -602,24 +609,18 @@ function computePeriodAndStreak(user, todaySec, isStudying, now = Date.now()) {
 
   let past6 = 0;
   for (let i = 1; i < 7; i += 1) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    past6 += Math.max(0, Number(history[getTodayKey(d)]) || 0);
+    past6 += Math.max(0, Number(history[getTodayKey(new Date(now - i * 86400000))]) || 0);
   }
   let past29 = past6;
   for (let i = 7; i < 30; i += 1) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    past29 += Math.max(0, Number(history[getTodayKey(d)]) || 0);
+    past29 += Math.max(0, Number(history[getTodayKey(new Date(now - i * 86400000))]) || 0);
   }
 
   let streakDays = 0;
   const studiedToday = todaySec > 0 || isStudying;
   const startOffset = studiedToday ? 0 : 1;
   for (let i = startOffset; i < 365; i += 1) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    const k = getTodayKey(d);
+    const k = getTodayKey(new Date(now - i * 86400000));
     const sec = k === todayKey ? todaySec : Math.max(0, Number(history[k]) || 0);
     if (sec > 0) streakDays += 1;
     else break;
@@ -3199,6 +3200,8 @@ function createAppServer() {
         rooms: Object.keys(db.rooms).length,
         online: activeClients.size,
         serverTime: Date.now(),
+        resetHourKst: STUDY_DAY_RESET_HOUR_KST,
+        studyDateKey: getTodayKey(),
         storage,
         tursoLastSyncAt,
       };

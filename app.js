@@ -26,10 +26,15 @@
   /* =========================================================
    * 유틸리티
    * ========================================================= */
+  const STUDY_DAY_RESET_HOUR_KST = 4; // 매일 한국 시간(KST, UTC+9) 새벽 4시에 공부 날짜 초기화
+  const STUDY_DAY_SHIFT_MS = (9 - STUDY_DAY_RESET_HOUR_KST) * 60 * 60 * 1000;
+
   function getTodayKey(date = new Date()) {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
+    const ms = date instanceof Date ? date.getTime() : Number(date) || Date.now();
+    const shifted = new Date(ms + STUDY_DAY_SHIFT_MS);
+    const y = shifted.getUTCFullYear();
+    const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(shifted.getUTCDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
   }
 
@@ -1241,24 +1246,18 @@
 
     let past6 = 0;
     for (let i = 1; i < 7; i += 1) {
-      const d = new Date(now);
-      d.setDate(d.getDate() - i);
-      past6 += Math.max(0, Number(history[getTodayKey(d)]) || 0);
+      past6 += Math.max(0, Number(history[getTodayKey(new Date(now - i * 86400000))]) || 0);
     }
     let past29 = past6;
     for (let i = 7; i < 30; i += 1) {
-      const d = new Date(now);
-      d.setDate(d.getDate() - i);
-      past29 += Math.max(0, Number(history[getTodayKey(d)]) || 0);
+      past29 += Math.max(0, Number(history[getTodayKey(new Date(now - i * 86400000))]) || 0);
     }
 
     let streakDays = 0;
     const studiedToday = todayBase > 0 || isStudying;
     const startOffset = studiedToday ? 0 : 1;
     for (let i = startOffset; i < 365; i += 1) {
-      const d = new Date(now);
-      d.setDate(d.getDate() - i);
-      const k = getTodayKey(d);
+      const k = getTodayKey(new Date(now - i * 86400000));
       const sec = k === todayKey ? todayBase : Math.max(0, Number(history[k]) || 0);
       if (sec > 0 || (k === todayKey && isStudying)) streakDays += 1;
       else break;
@@ -3134,30 +3133,27 @@
   }
 
   function getWeeklyDaysData(now = serverNow()) {
-    const today = new Date(now);
-    const todayKey = getTodayKey(today);
+    const todayKey = getTodayKey(new Date(now));
     const history = { ...(state.dailyHistory || {}), [todayKey]: getTotalStudySeconds(now) };
     const weekDayKo = ['일', '월', '화', '수', '목', '금', '토'];
     const days = [];
     for (let offset = 6; offset >= 0; offset--) {
-      const d = new Date(today);
-      d.setDate(today.getDate() - offset);
-      const key = getTodayKey(d);
+      const targetMs = now - offset * 86400000;
+      const key = getTodayKey(new Date(targetMs));
+      const dayIdx = new Date(targetMs + STUDY_DAY_SHIFT_MS).getUTCDay();
       days.push({
         key,
-        label: offset === 0 ? '오늘' : weekDayKo[d.getDay()],
+        label: offset === 0 ? '오늘' : weekDayKo[dayIdx],
         seconds: Math.max(0, Number(history[key]) || 0),
         isToday: offset === 0,
       });
     }
     let streak = 0;
-    const cursor = new Date(today);
-    if ((Number(history[todayKey]) || 0) === 0) cursor.setDate(cursor.getDate() - 1);
-    while (streak < 365) {
-      if ((Number(history[getTodayKey(cursor)]) || 0) > 0) {
-        streak += 1;
-        cursor.setDate(cursor.getDate() - 1);
-      } else break;
+    const startOffset = (Number(history[todayKey]) || 0) === 0 ? 1 : 0;
+    for (let i = startOffset; i < 365; i += 1) {
+      const key = getTodayKey(new Date(now - i * 86400000));
+      if ((Number(history[key]) || 0) > 0) streak += 1;
+      else break;
     }
     const totalWeek = days.reduce((sum, d) => sum + d.seconds, 0);
     const maxSec = Math.max(300, ...days.map((d) => d.seconds));
@@ -4767,7 +4763,7 @@
 
       const todayKey = getTodayKey(new Date(now));
       if (todayKey !== state.dateKey) {
-        if (state.timer.status === 'studying') commitStudySegment('자정 정산');
+        if (state.timer.status === 'studying') commitStudySegment('새벽 4시 정산');
         state.dailyHistory[state.dateKey] = getTotalStudySeconds(now);
         state.dateKey = todayKey;
         state.subjects.forEach((s) => { s.seconds = 0; });
